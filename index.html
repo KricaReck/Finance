@@ -123,14 +123,22 @@
   .suggestion-hint.show{ display:flex; }
   .recent-list{ margin-top: 16px; }
   .recent-item{
-    display:flex; align-items:center; justify-content:space-between; background: var(--surface);
+    display:flex; align-items:center; justify-content:space-between; gap: 10px; background: var(--surface);
     border:1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-bottom: 8px;
+    animation: itemIn .3s ease both; transition: border-color .15s, transform .1s;
   }
-  .recent-item .r-left{ display:flex; align-items:center; gap:10px; }
+  .recent-item:active{ transform: scale(0.985); }
+  @keyframes itemIn{ from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:translateY(0);} }
+  .recent-item .r-left{ display:flex; align-items:center; gap:10px; min-width:0; flex:1; }
   .recent-dot{ width: 8px; height: 8px; border-radius:50%; flex-shrink:0; }
-  .recent-item .r-desc{ font-size: 13px; font-weight:500; }
-  .recent-item .r-meta{ font-size: 11px; color: var(--text-faint); margin-top:1px; }
-  .recent-item .r-amount{ font-size: 13px; font-weight:600; font-family:'Fraunces',serif; }
+  .recent-item .r-desc{ font-size: 13px; font-weight:500; overflow-wrap: break-word; word-break: break-word; }
+  .recent-item .r-meta{ font-size: 11px; color: var(--text-faint); margin-top:1px; overflow-wrap: break-word; }
+  .recent-item .r-right{ display:flex; align-items:center; gap:8px; flex-shrink:0; }
+  .recent-item .r-amount{ font-size: 13px; font-weight:600; font-family:'Fraunces',serif; white-space:nowrap; }
+  .card .value{ display:inline-block; }
+  .card .value.flash{ animation: flashVal .4s ease; }
+  @keyframes flashVal{ 0%{ opacity:.35; transform: scale(0.95); } 100%{ opacity:1; transform: scale(1); } }
+  .bar-fill{ transition: width .5s cubic-bezier(.22,1,.36,1); }
 
   /* ---------- LAYOUT SECTIONS ---------- */
   .row{ display:grid; grid-template-columns: 1.3fr 1fr; gap: 14px; margin-bottom: 14px; }
@@ -150,10 +158,6 @@
   .bar-fill.over{ background: var(--coral); }
 
   /* ---------- TRANSACTIONS TABLE ---------- */
-  .tx-table{ width:100%; border-collapse: collapse; font-size: 13px; }
-  .tx-table th{ text-align:left; color: var(--text-faint); font-weight: 500; padding: 8px 10px; border-bottom: 1px solid var(--border); text-transform: uppercase; font-size: 11px; letter-spacing: .03em; }
-  .tx-table td{ padding: 11px 10px; border-bottom: 1px solid var(--border); }
-  .tx-table tr:last-child td{ border-bottom:none; }
   .tag{ display:inline-block; padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight:600; }
   .tag-gasto{ background: rgba(248,113,113,.15); color: var(--coral); }
   .tag-ingreso{ background: rgba(52,211,153,.15); color: var(--emerald); }
@@ -343,10 +347,7 @@
 
     <div class="card">
       <div class="section-title">Movimientos del mes</div>
-      <table class="tx-table">
-        <thead><tr><th>Fecha</th><th>Tipo</th><th>Categoría</th><th>Descripción</th><th style="text-align:right;">Monto</th><th></th></tr></thead>
-        <tbody id="tx-table-body"></tbody>
-      </table>
+      <div id="tx-list"></div>
       <div class="empty-msg hidden" id="tx-empty">Sin movimientos registrados este mes.</div>
     </div>
   </div>
@@ -464,7 +465,12 @@ let state = {
   trendChart: null
 };
 
-function monthKey(d){ return d.toISOString().slice(0,7); } // YYYY-MM
+function pad2(n){ return String(n).padStart(2, '0'); }
+function toLocalISODate(d){
+  return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+}
+function todayStr(){ return toLocalISODate(new Date()); }
+function monthKey(d){ return `${d.getFullYear()}-${pad2(d.getMonth()+1)}`; } // YYYY-MM, en hora local
 function monthLabel(key){
   const [y,m] = key.split('-');
   return new Date(y, m-1, 1).toLocaleDateString('es-CO', { month:'long', year:'numeric' });
@@ -509,7 +515,7 @@ async function onLogin(user){
   document.getElementById('app').style.display = 'block';
   document.getElementById('greet-user').textContent = user.email;
   buildMonthPicker();
-  document.getElementById('tx-date').value = new Date().toISOString().slice(0,10);
+  document.getElementById('tx-date').value = todayStr();
   setTxType('gasto');
   await loadStaticData();
   await processDueRecurring();
@@ -688,7 +694,7 @@ async function processDueRecurring(){
   const { data: recs } = await sb.from('recurring_transactions')
     .select('*').eq('user_id', state.user.id).eq('active', true);
   state.recurring = recs || [];
-  const today = new Date().toISOString().slice(0,10);
+  const today = todayStr();
   for (const r of state.recurring){
     let nextDate = r.next_date;
     let guard = 0;
@@ -714,7 +720,7 @@ function advanceDate(dateStr, freq){
   if (freq === 'semanal') d.setDate(d.getDate() + 7);
   else if (freq === 'mensual') d.setMonth(d.getMonth() + 1);
   else if (freq === 'anual') d.setFullYear(d.getFullYear() + 1);
-  return d.toISOString().slice(0,10);
+  return toLocalISODate(d);
 }
 
 /* =====================================================
@@ -724,7 +730,7 @@ async function loadMonthData(){
   const [y, m] = state.selectedMonth.split('-');
   const startDate = `${y}-${m}-01`;
   const endDateObj = new Date(y, m, 0);
-  const endDate = endDateObj.toISOString().slice(0,10);
+  const endDate = toLocalISODate(endDateObj);
 
   const [{ data: txs }, { data: budgets }] = await Promise.all([
     sb.from('transactions').select('*').eq('user_id', state.user.id)
@@ -742,38 +748,52 @@ async function loadMonthData(){
 }
 
 /* =====================================================
+   RENDER: FILA DE TRANSACCIÓN (reutilizada en "Últimas" y "Mes")
+===================================================== */
+const TX_DOT_COLOR = { gasto: 'var(--coral)', ingreso: 'var(--emerald)', ahorro: 'var(--amber)' };
+const TX_SIGN = { gasto: '-', ingreso: '+', ahorro: '+' };
+
+function txItemHTML(t, showDelete){
+  const cat = state.categories.find(c => c.id === t.category_id);
+  const goal = state.goals.find(g => g.id === t.savings_goal_id);
+  const label = t.description || cat?.name || goal?.name || 'Movimiento';
+  const meta = [cat ? cat.name : (goal ? goal.name : null), t.date].filter(Boolean).join(' · ');
+  return `
+    <div class="r-left">
+      <span class="recent-dot" style="background:${TX_DOT_COLOR[t.type]}"></span>
+      <div style="min-width:0;">
+        <div class="r-desc">${label}</div>
+        <div class="r-meta">${meta}</div>
+      </div>
+    </div>
+    <div class="r-right">
+      <div class="r-amount" style="color:${TX_DOT_COLOR[t.type]}">${TX_SIGN[t.type]}${fmt.format(t.amount)}</div>
+      ${showDelete ? `<button class="del-btn" onclick="deleteTx('${t.id}')">×</button>` : ''}
+    </div>`;
+}
+
+function renderTxItemsInto(containerId, emptyId, list, showDelete){
+  const wrap = document.getElementById(containerId);
+  const emptyEl = document.getElementById(emptyId);
+  wrap.innerHTML = '';
+  if (list.length === 0){ emptyEl.classList.remove('hidden'); return; }
+  emptyEl.classList.add('hidden');
+  list.forEach((t, i) => {
+    const div = document.createElement('div');
+    div.className = 'recent-item';
+    div.style.animationDelay = Math.min(i * 30, 300) + 'ms';
+    div.innerHTML = txItemHTML(t, showDelete);
+    wrap.appendChild(div);
+  });
+}
+
+/* =====================================================
    ÚLTIMAS TRANSACCIONES (pantalla de registro rápido)
 ===================================================== */
 async function loadRecentTx(){
   const { data } = await sb.from('transactions').select('*')
     .eq('user_id', state.user.id).order('created_at', { ascending:false }).limit(8);
-  renderRecentTx(data || []);
-}
-
-function renderRecentTx(list){
-  const wrap = document.getElementById('recent-tx-list');
-  const emptyEl = document.getElementById('recent-tx-empty');
-  wrap.innerHTML = '';
-  if (list.length === 0){ emptyEl.classList.remove('hidden'); return; }
-  emptyEl.classList.add('hidden');
-  const dotColor = { gasto: 'var(--coral)', ingreso: 'var(--emerald)', ahorro: 'var(--amber)' };
-  const sign = { gasto: '-', ingreso: '+', ahorro: '+' };
-  list.forEach(t => {
-    const cat = state.categories.find(c => c.id === t.category_id);
-    const goal = state.goals.find(g => g.id === t.savings_goal_id);
-    const div = document.createElement('div');
-    div.className = 'recent-item';
-    div.innerHTML = `
-      <div class="r-left">
-        <span class="recent-dot" style="background:${dotColor[t.type]}"></span>
-        <div>
-          <div class="r-desc">${t.description || cat?.name || goal?.name || 'Movimiento'}</div>
-          <div class="r-meta">${cat ? cat.name : (goal ? goal.name : '')} · ${t.date}</div>
-        </div>
-      </div>
-      <div class="r-amount" style="color:${dotColor[t.type]}">${sign[t.type]}${fmt.format(t.amount)}</div>`;
-    wrap.appendChild(div);
-  });
+  renderTxItemsInto('recent-tx-list', 'recent-tx-empty', data || [], false);
 }
 
 /* =====================================================
@@ -783,12 +803,21 @@ function renderSummary(){
   const ingreso = sum(state.transactions.filter(t => t.type==='ingreso'));
   const gasto = sum(state.transactions.filter(t => t.type==='gasto'));
   const ahorro = sum(state.transactions.filter(t => t.type==='ahorro'));
-  document.getElementById('sum-ingreso').textContent = fmt.format(ingreso);
-  document.getElementById('sum-gasto').textContent = fmt.format(gasto);
-  document.getElementById('sum-ahorro').textContent = fmt.format(ahorro);
-  document.getElementById('sum-balance').textContent = fmt.format(ingreso - gasto - ahorro);
+  setValueWithFlash('sum-ingreso', fmt.format(ingreso));
+  setValueWithFlash('sum-gasto', fmt.format(gasto));
+  setValueWithFlash('sum-ahorro', fmt.format(ahorro));
+  setValueWithFlash('sum-balance', fmt.format(ingreso - gasto - ahorro));
 }
 function sum(arr){ return arr.reduce((a,t) => a + Number(t.amount), 0); }
+
+function setValueWithFlash(id, text){
+  const el = document.getElementById(id);
+  if (el.textContent === text) return;
+  el.textContent = text;
+  el.classList.remove('flash');
+  void el.offsetWidth; // reinicia la animación
+  el.classList.add('flash');
+}
 
 /* =====================================================
    RENDER: CATEGORY DONUT CHART
@@ -837,7 +866,7 @@ async function renderTrendChart(){
   }
   const start = months[0] + '-01';
   const endObj = new Date(now.getFullYear(), now.getMonth()+1, 0);
-  const end = endObj.toISOString().slice(0,10);
+  const end = toLocalISODate(endObj);
 
   const { data: txs } = await sb.from('transactions').select('type,amount,date')
     .eq('user_id', state.user.id).gte('date', start).lte('date', end);
@@ -954,23 +983,7 @@ async function toggleRecurring(id, newActive){
    RENDER: TRANSACTIONS TABLE
 ===================================================== */
 function renderTxTable(){
-  const body = document.getElementById('tx-table-body');
-  const emptyEl = document.getElementById('tx-empty');
-  body.innerHTML = '';
-  if (state.transactions.length === 0){ emptyEl.classList.remove('hidden'); return; }
-  emptyEl.classList.add('hidden');
-  state.transactions.forEach(t => {
-    const cat = state.categories.find(c => c.id === t.category_id);
-    const tr = document.createElement('tr');
-    tr.innerHTML = `
-      <td>${t.date}</td>
-      <td><span class="tag tag-${t.type}">${t.type}</span></td>
-      <td>${cat ? cat.name : '—'}</td>
-      <td>${t.description || '—'}</td>
-      <td style="text-align:right;" class="num">${fmt.format(t.amount)}</td>
-      <td><button class="del-btn" onclick="deleteTx('${t.id}')">×</button></td>`;
-    body.appendChild(tr);
-  });
+  renderTxItemsInto('tx-list', 'tx-empty', state.transactions, true);
 }
 
 async function deleteTx(id){
@@ -990,7 +1003,7 @@ function openBudgetModal(){ openModal('modal-budget'); }
 function openGoalModal(){ openModal('modal-goal'); }
 function openRecurringModal(){
   setRecType('gasto');
-  document.getElementById('rec-next').value = new Date().toISOString().slice(0,10);
+  document.getElementById('rec-next').value = todayStr();
   openModal('modal-recurring');
 }
 
@@ -1074,7 +1087,7 @@ document.getElementById('tx-form').addEventListener('submit', async (e) => {
   if (error){ alert('Error al guardar: ' + error.message); return; }
 
   e.target.reset();
-  document.getElementById('tx-date').value = new Date().toISOString().slice(0,10);
+  document.getElementById('tx-date').value = todayStr();
   categoryTouchedByUser = false;
   document.getElementById('tx-suggestion-hint').classList.remove('show');
   setTxType(state.txType); // vuelve a poner la primera categoría del tipo actual
