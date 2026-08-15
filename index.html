@@ -65,12 +65,12 @@
   #login-error{ color: var(--coral); font-size: 13px; margin-top: 14px; display:none; }
 
   /* ---------- APP SHELL ---------- */
-  #app{ display:none; max-width: 1180px; margin: 0 auto; padding: 24px 20px 100px; }
+  #app{ display:none; max-width: 720px; margin: 0 auto; padding: 20px 16px 100px; }
   header.top{
-    display:flex; align-items:center; justify-content:space-between; margin-bottom: 28px; flex-wrap: wrap; gap: 12px;
+    display:flex; align-items:center; justify-content:space-between; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;
   }
-  header.top h1{ font-family:'Fraunces', serif; font-size: 22px; font-weight: 500; }
-  header.top .greet{ color: var(--text-dim); font-size: 13px; }
+  header.top h1{ font-family:'Fraunces', serif; font-size: 21px; font-weight: 500; }
+  header.top .greet{ color: var(--text-dim); font-size: 12px; }
   .top-right{ display:flex; align-items:center; gap: 10px; }
   #month-picker{ width: auto; }
   .icon-btn{
@@ -79,15 +79,58 @@
   }
   .icon-btn:hover{ color: var(--text); border-color: var(--purple); }
 
+  /* ---------- SCREENS ---------- */
+  .screen{ display:none; }
+  .screen.active{ display:block; animation: fadeIn .25s ease; }
+  @keyframes fadeIn{ from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);} }
+
+  /* ---------- BOTTOM NAV ---------- */
+  .bottom-nav{
+    position: fixed; bottom:0; left:0; right:0; background: rgba(26,21,38,.88);
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border-top: 1px solid var(--border); display:flex; z-index: 100;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .nav-item{
+    flex:1; padding: 12px 0 10px; text-align:center; color: var(--text-faint);
+    font-size: 11px; font-weight: 600; display:flex; flex-direction:column; align-items:center; gap:3px;
+  }
+  .nav-item .nav-icon{ font-size: 20px; opacity:.6; transition: all .15s; }
+  .nav-item.active{ color: var(--purple-light); }
+  .nav-item.active .nav-icon{ opacity:1; transform: scale(1.1); }
+
   /* ---------- SUMMARY CARDS ---------- */
-  .summary-grid{ display:grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 22px; }
-  .card{ background: var(--surface); border:1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; }
-  .card .label{ font-size: 12px; color: var(--text-dim); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 8px; }
-  .card .value{ font-size: 26px; font-weight: 500; }
+  .summary-grid{ display:grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px; }
+  .card{ background: var(--surface); border:1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; }
+  .card .label{ font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 8px; }
+  .card .value{ font-size: 23px; font-weight: 500; }
   .card.balance{ background: linear-gradient(135deg, var(--surface-2), var(--surface)); border-color: var(--purple); }
+  .card.feat-ingreso{ background: linear-gradient(135deg, #0c3b2e, #123a2e); border-color: #1f6e51; }
+  .card.feat-gasto{ background: linear-gradient(135deg, #3d1620, #2d1420); border-color: #7a2f3d; }
+  .card.feat-ingreso .value, .card.feat-gasto .value{ color: #fff; }
+  .card.feat-ingreso .label{ color: rgba(255,255,255,.65); }
+  .card.feat-gasto .label{ color: rgba(255,255,255,.65); }
   .v-ingreso{ color: var(--emerald); }
   .v-gasto{ color: var(--coral); }
   .v-ahorro{ color: var(--amber); }
+
+  /* ---------- QUICK RECORD SCREEN ---------- */
+  .quick-form{ background: var(--surface); border:1px solid var(--border); border-radius: var(--radius); padding: 20px; }
+  .suggestion-hint{
+    display:none; align-items:center; gap: 6px; font-size: 12px; color: var(--purple-light);
+    margin-top: 6px; background: rgba(155,124,243,.1); padding: 6px 10px; border-radius: 6px;
+  }
+  .suggestion-hint.show{ display:flex; }
+  .recent-list{ margin-top: 16px; }
+  .recent-item{
+    display:flex; align-items:center; justify-content:space-between; background: var(--surface);
+    border:1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-bottom: 8px;
+  }
+  .recent-item .r-left{ display:flex; align-items:center; gap:10px; }
+  .recent-dot{ width: 8px; height: 8px; border-radius:50%; flex-shrink:0; }
+  .recent-item .r-desc{ font-size: 13px; font-weight:500; }
+  .recent-item .r-meta{ font-size: 11px; color: var(--text-faint); margin-top:1px; }
+  .recent-item .r-amount{ font-size: 13px; font-weight:600; font-family:'Fraunces',serif; }
 
   /* ---------- LAYOUT SECTIONS ---------- */
   .row{ display:grid; grid-template-columns: 1.3fr 1fr; gap: 14px; margin-bottom: 14px; }
@@ -187,88 +230,26 @@
       <h1>Finanzas</h1>
       <div class="greet" id="greet-user"></div>
     </div>
-    <div class="top-right">
-      <select id="month-picker"></select>
-      <button class="icon-btn" id="logout-btn">Salir</button>
-    </div>
+    <button class="icon-btn" id="logout-btn">Salir</button>
   </header>
 
-  <div class="summary-grid">
-    <div class="card balance">
-      <div class="label">Balance del mes</div>
-      <div class="value num" id="sum-balance">$0</div>
-    </div>
-    <div class="card">
-      <div class="label">Ingresos</div>
-      <div class="value num v-ingreso" id="sum-ingreso">$0</div>
-    </div>
-    <div class="card">
-      <div class="label">Gastos</div>
-      <div class="value num v-gasto" id="sum-gasto">$0</div>
-    </div>
-    <div class="card">
-      <div class="label">Ahorrado</div>
-      <div class="value num v-ahorro" id="sum-ahorro">$0</div>
-    </div>
-  </div>
-
-  <div class="row">
-    <div class="card">
-      <div class="section-title">Gastos por categoría</div>
-      <canvas id="chart-categories"></canvas>
-      <div class="empty-msg hidden" id="chart-cat-empty">Aún no hay gastos este mes.</div>
-    </div>
-    <div class="card">
-      <div class="section-title">Últimos 6 meses</div>
-      <canvas id="chart-trend"></canvas>
-    </div>
-  </div>
-
-  <div class="row">
-    <div class="card">
-      <div class="section-title">Presupuestos <span class="add-link" onclick="openBudgetModal()">+ Definir</span></div>
-      <div id="budgets-list"></div>
-      <div class="empty-msg hidden" id="budgets-empty">No has definido presupuestos para este mes.</div>
-    </div>
-    <div class="card">
-      <div class="section-title">Metas de ahorro <span class="add-link" onclick="openGoalModal()">+ Nueva</span></div>
-      <div id="goals-list"></div>
-      <div class="empty-msg hidden" id="goals-empty">No tienes metas creadas.</div>
-    </div>
-  </div>
-
-  <div class="card" style="margin-bottom:14px;">
-    <div class="section-title">Movimientos recurrentes <span class="add-link" onclick="openRecurringModal()">+ Nuevo</span></div>
-    <div id="recurring-list"></div>
-    <div class="empty-msg hidden" id="recurring-empty">No tienes movimientos recurrentes.</div>
-  </div>
-
-  <div class="card">
-    <div class="section-title">Movimientos del mes</div>
-    <table class="tx-table">
-      <thead><tr><th>Fecha</th><th>Tipo</th><th>Categoría</th><th>Descripción</th><th style="text-align:right;">Monto</th><th></th></tr></thead>
-      <tbody id="tx-table-body"></tbody>
-    </table>
-    <div class="empty-msg hidden" id="tx-empty">Sin movimientos registrados este mes.</div>
-  </div>
-</div>
-
-<button class="fab" id="fab-add" title="Agregar movimiento">+</button>
-
-<!-- ============ MODAL: TRANSACCIÓN ============ -->
-<div class="modal-overlay" id="modal-tx">
-  <div class="modal">
-    <button class="modal-close" onclick="closeModal('modal-tx')">×</button>
-    <h2>Nuevo movimiento</h2>
-    <form id="tx-form">
+  <!-- ======= PANTALLA: REGISTRO RÁPIDO ======= -->
+  <div class="screen active" id="screen-registro">
+    <form id="tx-form" class="quick-form">
       <div class="type-toggle" id="tx-type-toggle">
         <button type="button" class="type-btn" data-type="gasto">Gasto</button>
         <button type="button" class="type-btn" data-type="ingreso">Ingreso</button>
         <button type="button" class="type-btn" data-type="ahorro">Ahorro</button>
       </div>
 
-      <label for="tx-category">Categoría</label>
-      <select id="tx-category" required></select>
+      <label for="tx-desc">Descripción</label>
+      <input type="text" id="tx-desc" placeholder="Ej: Mercado, Uber, Netflix..." autocomplete="off">
+      <div class="suggestion-hint" id="tx-suggestion-hint">✨ Categoría sugerida según tu historial</div>
+
+      <div id="tx-cat-wrap">
+        <label for="tx-category">Categoría</label>
+        <select id="tx-category" required></select>
+      </div>
 
       <div id="tx-subcat-wrap">
         <label for="tx-subcategory">Subcategoría (opcional)</label>
@@ -294,11 +275,92 @@
         </div>
       </div>
 
-      <label for="tx-desc">Descripción</label>
-      <input type="text" id="tx-desc" placeholder="Ej: Mercado semana">
-
       <button type="submit" class="btn-primary">Guardar movimiento</button>
     </form>
+
+    <div class="recent-list">
+      <div class="section-title" style="margin-top:18px;">Últimas transacciones</div>
+      <div id="recent-tx-list"></div>
+      <div class="empty-msg hidden" id="recent-tx-empty">Todavía no has registrado nada.</div>
+    </div>
+  </div>
+
+  <!-- ======= PANTALLA: DASHBOARD ======= -->
+  <div class="screen" id="screen-dashboard">
+    <div class="top-right" style="justify-content:flex-end; margin-bottom:14px;">
+      <select id="month-picker"></select>
+    </div>
+
+    <div class="summary-grid">
+      <div class="card feat-ingreso">
+        <div class="label">Ingresos del mes</div>
+        <div class="value num" id="sum-ingreso">$0</div>
+      </div>
+      <div class="card feat-gasto">
+        <div class="label">Gastos del mes</div>
+        <div class="value num" id="sum-gasto">$0</div>
+      </div>
+      <div class="card balance">
+        <div class="label">Balance del mes</div>
+        <div class="value num" id="sum-balance">$0</div>
+      </div>
+      <div class="card">
+        <div class="label">Ahorrado</div>
+        <div class="value num v-ahorro" id="sum-ahorro">$0</div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="card">
+        <div class="section-title">Gastos por categoría</div>
+        <canvas id="chart-categories"></canvas>
+        <div class="empty-msg hidden" id="chart-cat-empty">Aún no hay gastos este mes.</div>
+      </div>
+      <div class="card">
+        <div class="section-title">Últimos 6 meses</div>
+        <canvas id="chart-trend"></canvas>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="card">
+        <div class="section-title">Presupuestos <span class="add-link" onclick="openBudgetModal()">+ Definir</span></div>
+        <div id="budgets-list"></div>
+        <div class="empty-msg hidden" id="budgets-empty">No has definido presupuestos para este mes.</div>
+      </div>
+      <div class="card">
+        <div class="section-title">Metas de ahorro <span class="add-link" onclick="openGoalModal()">+ Nueva</span></div>
+        <div id="goals-list"></div>
+        <div class="empty-msg hidden" id="goals-empty">No tienes metas creadas.</div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:14px;">
+      <div class="section-title">Movimientos recurrentes <span class="add-link" onclick="openRecurringModal()">+ Nuevo</span></div>
+      <div id="recurring-list"></div>
+      <div class="empty-msg hidden" id="recurring-empty">No tienes movimientos recurrentes.</div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">Movimientos del mes</div>
+      <table class="tx-table">
+        <thead><tr><th>Fecha</th><th>Tipo</th><th>Categoría</th><th>Descripción</th><th style="text-align:right;">Monto</th><th></th></tr></thead>
+        <tbody id="tx-table-body"></tbody>
+      </table>
+      <div class="empty-msg hidden" id="tx-empty">Sin movimientos registrados este mes.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ======= NAV INFERIOR ======= -->
+<div class="bottom-nav" id="bottom-nav">
+  <div class="nav-item active" data-screen="screen-registro">
+    <span class="nav-icon">✚</span>
+    <span>Registro</span>
+  </div>
+  <div class="nav-item" data-screen="screen-dashboard">
+    <span class="nav-icon">▤</span>
+    <span>Dashboard</span>
   </div>
 </div>
 
@@ -447,10 +509,25 @@ async function onLogin(user){
   document.getElementById('app').style.display = 'block';
   document.getElementById('greet-user').textContent = user.email;
   buildMonthPicker();
+  document.getElementById('tx-date').value = new Date().toISOString().slice(0,10);
+  setTxType('gasto');
   await loadStaticData();
   await processDueRecurring();
   await loadMonthData();
+  await loadRecentTx();
 }
+
+/* =====================================================
+   NAV INFERIOR (cambio de pantalla)
+===================================================== */
+document.querySelectorAll('.nav-item').forEach(item => {
+  item.addEventListener('click', () => {
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    item.classList.add('active');
+    document.getElementById(item.dataset.screen).classList.add('active');
+  });
+});
 
 /* =====================================================
    MONTH PICKER
@@ -478,18 +555,95 @@ function buildMonthPicker(){
    LOAD STATIC DATA (categories, subcategories, goals)
 ===================================================== */
 async function loadStaticData(){
-  const [{ data: cats }, { data: subs }, { data: goals }] = await Promise.all([
+  const [{ data: cats }, { data: subs }, { data: goals }, { data: hist }] = await Promise.all([
     sb.from('categories').select('*').order('sort_order'),
     sb.from('subcategories').select('*').eq('user_id', state.user.id),
-    sb.from('savings_goals').select('*').eq('user_id', state.user.id).order('created_at')
+    sb.from('savings_goals').select('*').eq('user_id', state.user.id).order('created_at'),
+    sb.from('transactions').select('type,description,category_id,subcategory_id')
+      .eq('user_id', state.user.id).not('description', 'is', null)
+      .order('created_at', { ascending:false }).limit(400)
   ]);
   state.categories = cats || [];
   state.subcategories = subs || [];
   state.goals = goals || [];
+  state.descHistory = hist || [];
   populateCategorySelects();
   populateGoalSelects();
   renderGoals();
 }
+
+/* =====================================================
+   SUGERENCIA AUTOMÁTICA DE CATEGORÍA
+   Busca en el historial de descripciones del usuario (mismo tipo)
+   y sugiere la categoría más frecuente para descripciones iguales
+   o parecidas (coincidencia de palabras).
+===================================================== */
+function normalizeText(s){
+  return (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+    .replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function suggestCategory(desc, type){
+  const norm = normalizeText(desc);
+  if (!norm || !state.descHistory) return null;
+  const candidates = state.descHistory.filter(h => h.type === type && h.description);
+
+  // 1. Coincidencia exacta de descripción normalizada
+  let pool = candidates.filter(h => normalizeText(h.description) === norm);
+
+  // 2. Si no hay exacta, coincidencia por palabras en común (>=3 letras)
+  if (pool.length === 0){
+    const tokens = norm.split(' ').filter(t => t.length >= 3);
+    if (tokens.length === 0) return null;
+    const scored = candidates.map(h => {
+      const htokens = normalizeText(h.description).split(' ').filter(t => t.length >= 3);
+      const common = tokens.filter(t => htokens.includes(t)).length;
+      return { h, common };
+    }).filter(s => s.common > 0);
+    if (scored.length === 0) return null;
+    const topScore = Math.max(...scored.map(s => s.common));
+    pool = scored.filter(s => s.common === topScore).map(s => s.h);
+  }
+  if (pool.length === 0) return null;
+
+  // Categoria mas frecuente dentro del pool (mas reciente como desempate)
+  const freq = {};
+  pool.forEach(h => { freq[h.category_id] = (freq[h.category_id] || 0) + 1; });
+  let bestCat = null, bestCount = -1;
+  Object.entries(freq).forEach(([cat, count]) => {
+    if (count > bestCount){ bestCount = count; bestCat = cat; }
+  });
+  const match = pool.find(h => h.category_id === bestCat);
+  return { category_id: bestCat, subcategory_id: match?.subcategory_id || null };
+}
+
+let categoryTouchedByUser = false;
+let suggestDebounce = null;
+
+document.getElementById('tx-desc').addEventListener('input', (e) => {
+  clearTimeout(suggestDebounce);
+  const val = e.target.value;
+  suggestDebounce = setTimeout(() => {
+    if (categoryTouchedByUser || state.txType === 'ahorro') return;
+    const s = suggestCategory(val, state.txType);
+    const hint = document.getElementById('tx-suggestion-hint');
+    if (s && s.category_id){
+      document.getElementById('tx-category').value = s.category_id;
+      populateSubcategorySelect(s.category_id);
+      if (s.subcategory_id) document.getElementById('tx-subcategory').value = s.subcategory_id;
+      hint.classList.add('show');
+    } else {
+      hint.classList.remove('show');
+    }
+  }, 350);
+});
+
+['tx-category', 'tx-subcategory'].forEach(id => {
+  document.getElementById(id).addEventListener('change', () => {
+    categoryTouchedByUser = true;
+    document.getElementById('tx-suggestion-hint').classList.remove('show');
+  });
+});
 
 function populateCategorySelects(){
   const fill = (selectEl, type) => {
@@ -585,6 +739,41 @@ async function loadMonthData(){
   renderBudgets();
   renderTxTable();
   await renderTrendChart();
+}
+
+/* =====================================================
+   ÚLTIMAS TRANSACCIONES (pantalla de registro rápido)
+===================================================== */
+async function loadRecentTx(){
+  const { data } = await sb.from('transactions').select('*')
+    .eq('user_id', state.user.id).order('created_at', { ascending:false }).limit(8);
+  renderRecentTx(data || []);
+}
+
+function renderRecentTx(list){
+  const wrap = document.getElementById('recent-tx-list');
+  const emptyEl = document.getElementById('recent-tx-empty');
+  wrap.innerHTML = '';
+  if (list.length === 0){ emptyEl.classList.remove('hidden'); return; }
+  emptyEl.classList.add('hidden');
+  const dotColor = { gasto: 'var(--coral)', ingreso: 'var(--emerald)', ahorro: 'var(--amber)' };
+  const sign = { gasto: '-', ingreso: '+', ahorro: '+' };
+  list.forEach(t => {
+    const cat = state.categories.find(c => c.id === t.category_id);
+    const goal = state.goals.find(g => g.id === t.savings_goal_id);
+    const div = document.createElement('div');
+    div.className = 'recent-item';
+    div.innerHTML = `
+      <div class="r-left">
+        <span class="recent-dot" style="background:${dotColor[t.type]}"></span>
+        <div>
+          <div class="r-desc">${t.description || cat?.name || goal?.name || 'Movimiento'}</div>
+          <div class="r-meta">${cat ? cat.name : (goal ? goal.name : '')} · ${t.date}</div>
+        </div>
+      </div>
+      <div class="r-amount" style="color:${dotColor[t.type]}">${sign[t.type]}${fmt.format(t.amount)}</div>`;
+    wrap.appendChild(div);
+  });
 }
 
 /* =====================================================
@@ -797,12 +986,6 @@ async function deleteTx(id){
 function openModal(id){ document.getElementById(id).classList.add('open'); }
 function closeModal(id){ document.getElementById(id).classList.remove('open'); }
 
-document.getElementById('fab-add').addEventListener('click', () => {
-  document.getElementById('tx-date').value = new Date().toISOString().slice(0,10);
-  setTxType('gasto');
-  openModal('modal-tx');
-});
-
 function openBudgetModal(){ openModal('modal-budget'); }
 function openGoalModal(){ openModal('modal-goal'); }
 function openRecurringModal(){
@@ -819,13 +1002,11 @@ function setTxType(type){
   });
   document.getElementById('tx-goal-wrap').classList.toggle('hidden', type !== 'ahorro');
   document.getElementById('tx-subcat-wrap').classList.toggle('hidden', type === 'ahorro');
+  document.getElementById('tx-cat-wrap').classList.toggle('hidden', type === 'ahorro');
+  if (type === 'ahorro') return;
   const catSel = document.getElementById('tx-category');
   catSel.innerHTML = '';
-  const filterType = type === 'ahorro' ? 'gasto' : type; // reutilizamos categorias de gasto como "destino" no aplica; ahorro no necesita categoria de gasto/ingreso
-  if (type === 'ahorro'){
-    catSel.closest('div, form').querySelector('label[for="tx-category"]')?.classList.add('hidden');
-  }
-  state.categories.filter(c => c.type === (type === 'ahorro' ? 'gasto' : type)).forEach(c => {
+  state.categories.filter(c => c.type === type).forEach(c => {
     const opt = document.createElement('option');
     opt.value = c.id; opt.textContent = c.name;
     catSel.appendChild(opt);
@@ -891,10 +1072,16 @@ document.getElementById('tx-form').addEventListener('submit', async (e) => {
   }
   const { error } = await sb.from('transactions').insert(payload);
   if (error){ alert('Error al guardar: ' + error.message); return; }
-  closeModal('modal-tx');
+
   e.target.reset();
-  await loadMonthData();
-  await loadStaticData();
+  document.getElementById('tx-date').value = new Date().toISOString().slice(0,10);
+  categoryTouchedByUser = false;
+  document.getElementById('tx-suggestion-hint').classList.remove('show');
+  setTxType(state.txType); // vuelve a poner la primera categoría del tipo actual
+
+  await loadStaticData();   // refresca historial para próximas sugerencias + metas
+  await loadMonthData();    // refresca dashboard (por si está en el mismo mes)
+  await loadRecentTx();     // refresca "últimas transacciones"
 });
 
 document.getElementById('budget-form').addEventListener('submit', async (e) => {
