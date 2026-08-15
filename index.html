@@ -3,7 +3,6 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<!-- Mejoras para iOS: Evitar auto-zoom y configurar barra de estado -->
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Finanzas — Registro personal</title>
@@ -53,7 +52,6 @@
   .login-card p.sub{ color: var(--text-dim); font-size: 14px; margin-bottom: 28px; }
   label{ display:block; font-size: 13px; color: var(--text-dim); margin-bottom: 6px; margin-top: 16px; }
   
-  /* Aumento de font-size a 16px para evitar auto-zoom en iOS */
   input, select{
     width:100%; background: var(--bg-alt); border: 1px solid var(--border);
     border-radius: 8px; padding: 11px 12px; color: var(--text); font-size: 16px; font-family: inherit;
@@ -119,6 +117,14 @@
   .v-ingreso{ color: var(--emerald); }
   .v-gasto{ color: var(--coral); }
   .v-ahorro{ color: var(--amber); }
+
+  /* Efecto click para las tarjetas */
+  .clickable-card {
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .clickable-card:active { transform: scale(0.97); }
+  .clickable-card:hover { box-shadow: 0 4px 20px -8px var(--purple-glow); }
 
   /* ---------- QUICK RECORD SCREEN ---------- */
   .quick-form{ background: var(--surface); border:1px solid var(--border); border-radius: var(--radius); padding: 20px; }
@@ -214,8 +220,6 @@
     .row{ grid-template-columns: 1fr; }
     .field-row{ grid-template-columns: 1fr; }
   }
-  
-  .header-actions { display:flex; gap:8px; }
 </style>
 </head>
 <body>
@@ -246,26 +250,27 @@
     <button class="icon-btn" id="logout-btn">Salir</button>
   </header>
 
-  <!-- ======= PANTALLA: DASHBOARD (Ahora es la activa por defecto) ======= -->
+  <!-- ======= PANTALLA: DASHBOARD ======= -->
   <div class="screen active" id="screen-dashboard">
     <div class="top-right" style="justify-content:flex-end; margin-bottom:14px;">
       <select id="month-picker"></select>
     </div>
 
+    <!-- TARJETAS CON CLICK -->
     <div class="summary-grid">
-      <div class="card feat-ingreso">
+      <div class="card feat-ingreso clickable-card" onclick="openDetailsModal('ingreso')" title="Ver detalle de ingresos">
         <div class="label">Ingresos del mes</div>
         <div class="value num" id="sum-ingreso">$0</div>
       </div>
-      <div class="card feat-gasto">
+      <div class="card feat-gasto clickable-card" onclick="openDetailsModal('gasto')" title="Ver detalle de gastos">
         <div class="label">Gastos del mes</div>
         <div class="value num" id="sum-gasto">$0</div>
       </div>
-      <div class="card balance">
+      <div class="card balance clickable-card" onclick="openDetailsModal('balance')" title="Ver todos los movimientos">
         <div class="label">Balance del mes</div>
         <div class="value num" id="sum-balance">$0</div>
       </div>
-      <div class="card">
+      <div class="card clickable-card" onclick="openDetailsModal('ahorro')" title="Ver detalle de ahorros">
         <div class="label">Ahorrado</div>
         <div class="value num v-ahorro" id="sum-ahorro">$0</div>
       </div>
@@ -342,7 +347,6 @@
 
       <div class="field-row">
         <div>
-          <!-- Type cambiado a tel para autoformato en celulares -->
           <label for="tx-amount">Monto (COP)</label>
           <input type="tel" id="tx-amount" required>
         </div>
@@ -365,7 +369,7 @@
 
 </div>
 
-<!-- ======= NAV INFERIOR (Orden invertido) ======= -->
+<!-- ======= NAV INFERIOR ======= -->
 <div class="bottom-nav" id="bottom-nav">
   <div class="nav-item active" data-screen="screen-dashboard">
     <span class="nav-icon">▤</span>
@@ -374,6 +378,16 @@
   <div class="nav-item" data-screen="screen-registro">
     <span class="nav-icon">✚</span>
     <span>Registro</span>
+  </div>
+</div>
+
+<!-- ============ MODAL: DETALLES DE TARJETAS ============ -->
+<div class="modal-overlay" id="modal-details">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-details')">×</button>
+    <h2 id="details-title">Detalles</h2>
+    <div class="recent-list" id="details-list"></div>
+    <div class="empty-msg hidden" id="details-empty">No hay movimientos.</div>
   </div>
 </div>
 
@@ -475,7 +489,7 @@ let state = {
   recType: 'gasto',
   catChart: null,
   trendChart: null,
-  editTxId: null // Guardará el ID si estamos editando un movimiento
+  editTxId: null 
 };
 
 function pad2(n){ return String(n).padStart(2, '0'); }
@@ -490,10 +504,10 @@ function monthLabel(key){
 }
 
 /* =====================================================
-   AUTO-FORMATO CANTIDADES (Añade comas/puntos automáticos)
+   AUTO-FORMATO CANTIDADES
 ===================================================== */
 function formatCurrencyInput(e) {
-  let value = this.value.replace(/\D/g, ''); // Remueve no-dígitos
+  let value = this.value.replace(/\D/g, '');
   if (value === '') { this.value = ''; return; }
   this.value = new Intl.NumberFormat('es-CO').format(value);
 }
@@ -503,7 +517,6 @@ function formatCurrencyInput(e) {
   if(el) el.addEventListener('input', formatCurrencyInput);
 });
 
-// Función de utilidad para extraer el número puro del input
 function getAmountNum(id) {
   const val = document.getElementById(id).value.replace(/\D/g, '');
   return Number(val);
@@ -749,17 +762,21 @@ function advanceDate(dateStr, freq){
 }
 
 /* =====================================================
-   LOAD MONTH DATA
+   LOAD MONTH DATA (Corregido para prevenir fallas de fecha)
 ===================================================== */
 async function loadMonthData(){
   const [y, m] = state.selectedMonth.split('-');
   const startDate = `${y}-${m}-01`;
-  const endDateObj = new Date(y, m, 0);
-  const endDate = toLocalISODate(endDateObj);
+  
+  // Calculamos el primer día del SIGUIENTE mes para asegurar incluir todo
+  const nextM = parseInt(m) === 12 ? 1 : parseInt(m) + 1;
+  const nextY = parseInt(m) === 12 ? parseInt(y) + 1 : parseInt(y);
+  const nextMonthDate = `${nextY}-${pad2(nextM)}-01`;
 
   const [{ data: txs }, { data: budgets }] = await Promise.all([
+    // Query más seguro para fechas: date >= inicioMes AND date < inicioMesSiguiente
     sb.from('transactions').select('*').eq('user_id', state.user.id)
-      .gte('date', startDate).lte('date', endDate).order('date', { ascending:false }),
+      .gte('date', startDate).lt('date', nextMonthDate).order('date', { ascending:false }),
     sb.from('budgets').select('*').eq('user_id', state.user.id).eq('month', startDate)
   ]);
   state.transactions = txs || [];
@@ -832,6 +849,16 @@ async function deleteTx(id){
   await loadMonthData();
   await loadStaticData(); 
   await loadRecentTx();
+  
+  // Si estamos eliminando desde el modal de detalles, recargarlo
+  const detailsModal = document.getElementById('modal-details');
+  if(detailsModal.classList.contains('open')) {
+      const title = document.getElementById('details-title').textContent;
+      if(title.includes('Ingresos')) openDetailsModal('ingreso');
+      else if(title.includes('Gastos')) openDetailsModal('gasto');
+      else if(title.includes('Ahorrado')) openDetailsModal('ahorro');
+      else openDetailsModal('balance');
+  }
 }
 
 async function deleteBudget(id){
@@ -855,23 +882,21 @@ async function deleteRecurring(id){
 }
 
 function editTx(id) {
-  // Buscamos el movimiento
+  closeModal('modal-details'); // Cierra el modal de detalles si es que estabamos ahí
+
   const t = state.transactions.find(x => x.id === id) || state.descHistory.find(x => x.id === id);
   if(!t) return;
   
-  // Cambiamos a la pestaña de registro
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.querySelector('[data-screen="screen-registro"]').classList.add('active');
   document.getElementById('screen-registro').classList.add('active');
 
-  // Llenar el formulario
   setTxType(t.type);
   document.getElementById('tx-amount').value = new Intl.NumberFormat('es-CO').format(t.amount);
   document.getElementById('tx-date').value = t.date;
   document.getElementById('tx-desc').value = t.description || '';
   
-  // Timeout ligero para que los dropdowns terminen de renderizarse según el tipo
   setTimeout(() => {
     if(t.type === 'ahorro') {
       document.getElementById('tx-goal').value = t.savings_goal_id;
@@ -882,7 +907,6 @@ function editTx(id) {
     }
   }, 100);
 
-  // Configurar estado de edición
   state.editTxId = t.id;
   document.getElementById('tx-submit-btn').textContent = 'Actualizar movimiento';
   document.getElementById('tx-cancel-edit-btn').classList.remove('hidden');
@@ -1052,19 +1076,12 @@ function renderRecurring(){
   });
 }
 
-async function toggleRecurring(id, newActive){
-  await sb.from('recurring_transactions').update({ active: newActive }).eq('id', id);
-  const { data } = await sb.from('recurring_transactions').select('*').eq('user_id', state.user.id);
-  state.recurring = data || [];
-  renderRecurring();
-}
-
 function renderTxTable(){
   renderTxItemsInto('tx-list', 'tx-empty', state.transactions, true);
 }
 
 /* =====================================================
-   MODALS
+   MODALS & NUEVO MODAL DE DETALLES
 ===================================================== */
 function openModal(id){ document.getElementById(id).classList.add('open'); }
 function closeModal(id){ document.getElementById(id).classList.remove('open'); }
@@ -1075,6 +1092,29 @@ function openRecurringModal(){
   setRecType('gasto');
   document.getElementById('rec-next').value = todayStr();
   openModal('modal-recurring');
+}
+
+// NUEVA FUNCIÓN PARA ABRIR LOS DETALLES DE LAS TARJETAS
+function openDetailsModal(type) {
+  const titleEl = document.getElementById('details-title');
+  let filtered = [];
+
+  if (type === 'ingreso') {
+    titleEl.textContent = 'Todos los Ingresos';
+    filtered = state.transactions.filter(t => t.type === 'ingreso');
+  } else if (type === 'gasto') {
+    titleEl.textContent = 'Todos los Gastos';
+    filtered = state.transactions.filter(t => t.type === 'gasto');
+  } else if (type === 'ahorro') {
+    titleEl.textContent = 'Todo lo Ahorrado';
+    filtered = state.transactions.filter(t => t.type === 'ahorro');
+  } else if (type === 'balance') {
+    titleEl.textContent = 'Movimientos del mes';
+    filtered = state.transactions;
+  }
+
+  renderTxItemsInto('details-list', 'details-empty', filtered, true);
+  openModal('modal-details');
 }
 
 function setTxType(type){
@@ -1153,12 +1193,10 @@ document.getElementById('tx-form').addEventListener('submit', async (e) => {
   }
   
   if (state.editTxId) {
-    // Modo Edición
     const { error } = await sb.from('transactions').update(payload).eq('id', state.editTxId);
     if (error){ alert('Error al actualizar: ' + error.message); return; }
     cancelEditTx();
   } else {
-    // Modo Creación
     const { error } = await sb.from('transactions').insert(payload);
     if (error){ alert('Error al guardar: ' + error.message); return; }
     e.target.reset();
