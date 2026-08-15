@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Finanzas — Registro personal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg: #0e0b15;
+    --bg-alt: #14101f;
+    --surface: #1a1526;
+    --surface-2: #201a30;
+    --border: #2b2440;
+    --text: #ede9f7;
+    --text-dim: #a89fc4;
+    --text-faint: #6f6690;
+    --purple: #9b7cf3;
+    --purple-light: #c4b5fd;
+    --purple-glow: rgba(155,124,243,0.35);
+    --emerald: #34d399;
+    --coral: #f87171;
+    --amber: #fbbf24;
+    --radius: 14px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background: radial-gradient(ellipse 120% 80% at 50% -10%, #241a3a 0%, var(--bg) 55%);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  .num{ font-family: 'Fraunces', serif; font-variant-numeric: tabular-nums; }
+  ::selection{ background: var(--purple-glow); }
+
+  /* ---------- LOGIN ---------- */
+  #login-screen{
+    min-height: 100vh; display:flex; align-items:center; justify-content:center; padding: 20px;
+  }
+  .login-card{
+    width: 100%; max-width: 380px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 40px 32px; box-shadow: 0 0 60px -20px var(--purple-glow);
+  }
+  .login-card h1{ font-family:'Fraunces', serif; font-size: 28px; font-weight: 500; margin-bottom: 6px; }
+  .login-card p.sub{ color: var(--text-dim); font-size: 14px; margin-bottom: 28px; }
+  label{ display:block; font-size: 13px; color: var(--text-dim); margin-bottom: 6px; margin-top: 16px; }
+  input, select{
+    width:100%; background: var(--bg-alt); border: 1px solid var(--border);
+    border-radius: 8px; padding: 11px 12px; color: var(--text); font-size: 14px; font-family: inherit;
+    outline: none; transition: border-color .15s;
+  }
+  input:focus, select:focus{ border-color: var(--purple); }
+  button{ font-family: inherit; cursor: pointer; border: none; }
+  .btn-primary{
+    width:100%; background: var(--purple); color: #14101f; font-weight: 600;
+    padding: 12px; border-radius: 8px; margin-top: 24px; font-size: 14px; transition: opacity .15s;
+  }
+  .btn-primary:hover{ opacity: .88; }
+  .btn-primary:disabled{ opacity:.5; cursor:not-allowed; }
+  #login-error{ color: var(--coral); font-size: 13px; margin-top: 14px; display:none; }
+
+  /* ---------- APP SHELL ---------- */
+  #app{ display:none; max-width: 1180px; margin: 0 auto; padding: 24px 20px 100px; }
+  header.top{
+    display:flex; align-items:center; justify-content:space-between; margin-bottom: 28px; flex-wrap: wrap; gap: 12px;
+  }
+  header.top h1{ font-family:'Fraunces', serif; font-size: 22px; font-weight: 500; }
+  header.top .greet{ color: var(--text-dim); font-size: 13px; }
+  .top-right{ display:flex; align-items:center; gap: 10px; }
+  #month-picker{ width: auto; }
+  .icon-btn{
+    background: var(--surface); border:1px solid var(--border); color: var(--text-dim);
+    padding: 9px 14px; border-radius: 8px; font-size: 13px; font-weight: 500; transition: all .15s;
+  }
+  .icon-btn:hover{ color: var(--text); border-color: var(--purple); }
+
+  /* ---------- SUMMARY CARDS ---------- */
+  .summary-grid{ display:grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 22px; }
+  .card{ background: var(--surface); border:1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; }
+  .card .label{ font-size: 12px; color: var(--text-dim); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 8px; }
+  .card .value{ font-size: 26px; font-weight: 500; }
+  .card.balance{ background: linear-gradient(135deg, var(--surface-2), var(--surface)); border-color: var(--purple); }
+  .v-ingreso{ color: var(--emerald); }
+  .v-gasto{ color: var(--coral); }
+  .v-ahorro{ color: var(--amber); }
+
+  /* ---------- LAYOUT SECTIONS ---------- */
+  .row{ display:grid; grid-template-columns: 1.3fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .section-title{ font-size: 15px; font-weight: 600; margin-bottom: 14px; display:flex; align-items:center; justify-content:space-between; }
+  .section-title .add-link{ font-size: 12px; color: var(--purple-light); font-weight: 500; cursor:pointer; }
+  canvas{ max-height: 240px; }
+  .empty-msg{ color: var(--text-faint); font-size: 13px; text-align:center; padding: 30px 0; }
+
+  /* ---------- BUDGET / GOAL BARS ---------- */
+  .bar-item{ margin-bottom: 14px; }
+  .bar-item:last-child{ margin-bottom:0; }
+  .bar-top{ display:flex; justify-content:space-between; font-size: 13px; margin-bottom: 5px; }
+  .bar-top .name{ color: var(--text); font-weight: 500; }
+  .bar-top .nums{ color: var(--text-dim); }
+  .bar-track{ height: 7px; background: var(--bg-alt); border-radius: 4px; overflow:hidden; }
+  .bar-fill{ height: 100%; border-radius: 4px; background: var(--purple); transition: width .3s; }
+  .bar-fill.over{ background: var(--coral); }
+
+  /* ---------- TRANSACTIONS TABLE ---------- */
+  .tx-table{ width:100%; border-collapse: collapse; font-size: 13px; }
+  .tx-table th{ text-align:left; color: var(--text-faint); font-weight: 500; padding: 8px 10px; border-bottom: 1px solid var(--border); text-transform: uppercase; font-size: 11px; letter-spacing: .03em; }
+  .tx-table td{ padding: 11px 10px; border-bottom: 1px solid var(--border); }
+  .tx-table tr:last-child td{ border-bottom:none; }
+  .tag{ display:inline-block; padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight:600; }
+  .tag-gasto{ background: rgba(248,113,113,.15); color: var(--coral); }
+  .tag-ingreso{ background: rgba(52,211,153,.15); color: var(--emerald); }
+  .tag-ahorro{ background: rgba(251,191,36,.15); color: var(--amber); }
+  .del-btn{ background:none; color: var(--text-faint); font-size: 16px; padding: 2px 6px; border-radius: 4px; }
+  .del-btn:hover{ color: var(--coral); }
+  .rec-row{ display:flex; align-items:center; justify-content:space-between; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .rec-row:last-child{ border-bottom: none; }
+  .rec-info .desc{ font-weight:500; }
+  .rec-info .meta{ color: var(--text-faint); font-size: 12px; margin-top:2px; }
+  .toggle{ width: 34px; height: 20px; border-radius: 20px; background: var(--border); position:relative; cursor:pointer; border:none; flex-shrink:0; }
+  .toggle.on{ background: var(--purple); }
+  .toggle::after{ content:''; position:absolute; width:16px; height:16px; border-radius:50%; background:#fff; top:2px; left:2px; transition: left .15s; }
+  .toggle.on::after{ left:16px; }
+
+  /* ---------- FAB + MODAL ---------- */
+  .fab{
+    position: fixed; bottom: 26px; right: 26px; width: 56px; height: 56px; border-radius: 50%;
+    background: var(--purple); color: #14101f; font-size: 26px; display:flex; align-items:center; justify-content:center;
+    box-shadow: 0 8px 24px -6px var(--purple-glow); z-index: 50;
+  }
+  .modal-overlay{
+    display:none; position: fixed; inset:0; background: rgba(10,8,16,.7); backdrop-filter: blur(3px);
+    z-index: 100; align-items:center; justify-content:center; padding: 16px;
+  }
+  .modal-overlay.open{ display:flex; }
+  .modal{
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    width: 100%; max-width: 420px; max-height: 88vh; overflow-y: auto; padding: 26px;
+  }
+  .modal h2{ font-family:'Fraunces',serif; font-size: 19px; font-weight:500; margin-bottom: 18px; }
+  .modal-close{ float:right; background:none; color: var(--text-dim); font-size:20px; }
+  .type-toggle{ display:flex; gap:8px; margin-top: 4px; }
+  .type-btn{ flex:1; background: var(--bg-alt); border: 1px solid var(--border); color: var(--text-dim); padding: 9px; border-radius: 8px; font-size: 13px; font-weight:500; }
+  .type-btn.active-gasto{ background: rgba(248,113,113,.15); border-color: var(--coral); color: var(--coral); }
+  .type-btn.active-ingreso{ background: rgba(52,211,153,.15); border-color: var(--emerald); color: var(--emerald); }
+  .type-btn.active-ahorro{ background: rgba(251,191,36,.15); border-color: var(--amber); color: var(--amber); }
+  .field-row{ display:grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .hidden{ display:none !important; }
+  .tabs{ display:flex; gap: 4px; background: var(--bg-alt); padding: 4px; border-radius: 9px; margin-bottom: 18px; }
+  .tab-btn{ flex:1; background:none; color: var(--text-dim); padding: 8px; border-radius: 6px; font-size: 13px; font-weight:500; }
+  .tab-btn.active{ background: var(--surface-2); color: var(--text); }
+  .subtle-list{ font-size: 12px; color: var(--text-faint); margin-top: 10px; }
+
+  @media (max-width: 720px){
+    .summary-grid{ grid-template-columns: 1fr 1fr; }
+    .row{ grid-template-columns: 1fr; }
+    .field-row{ grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<div id="login-screen">
+  <div class="login-card">
+    <h1>Finanzas</h1>
+    <p class="sub">Registro personal de ingresos, gastos y ahorro.</p>
+    <form id="login-form">
+      <label for="email">Correo</label>
+      <input type="email" id="email" required autocomplete="username">
+      <label for="password">Contraseña</label>
+      <input type="password" id="password" required autocomplete="current-password">
+      <button type="submit" class="btn-primary" id="login-btn">Entrar</button>
+    </form>
+    <p id="login-error"></p>
+  </div>
+</div>
+
+<!-- ============ APP ============ -->
+<div id="app">
+  <header class="top">
+    <div>
+      <h1>Finanzas</h1>
+      <div class="greet" id="greet-user"></div>
+    </div>
+    <div class="top-right">
+      <select id="month-picker"></select>
+      <button class="icon-btn" id="logout-btn">Salir</button>
+    </div>
+  </header>
+
+  <div class="summary-grid">
+    <div class="card balance">
+      <div class="label">Balance del mes</div>
+      <div class="value num" id="sum-balance">$0</div>
+    </div>
+    <div class="card">
+      <div class="label">Ingresos</div>
+      <div class="value num v-ingreso" id="sum-ingreso">$0</div>
+    </div>
+    <div class="card">
+      <div class="label">Gastos</div>
+      <div class="value num v-gasto" id="sum-gasto">$0</div>
+    </div>
+    <div class="card">
+      <div class="label">Ahorrado</div>
+      <div class="value num v-ahorro" id="sum-ahorro">$0</div>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="card">
+      <div class="section-title">Gastos por categoría</div>
+      <canvas id="chart-categories"></canvas>
+      <div class="empty-msg hidden" id="chart-cat-empty">Aún no hay gastos este mes.</div>
+    </div>
+    <div class="card">
+      <div class="section-title">Últimos 6 meses</div>
+      <canvas id="chart-trend"></canvas>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="card">
+      <div class="section-title">Presupuestos <span class="add-link" onclick="openBudgetModal()">+ Definir</span></div>
+      <div id="budgets-list"></div>
+      <div class="empty-msg hidden" id="budgets-empty">No has definido presupuestos para este mes.</div>
+    </div>
+    <div class="card">
+      <div class="section-title">Metas de ahorro <span class="add-link" onclick="openGoalModal()">+ Nueva</span></div>
+      <div id="goals-list"></div>
+      <div class="empty-msg hidden" id="goals-empty">No tienes metas creadas.</div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:14px;">
+    <div class="section-title">Movimientos recurrentes <span class="add-link" onclick="openRecurringModal()">+ Nuevo</span></div>
+    <div id="recurring-list"></div>
+    <div class="empty-msg hidden" id="recurring-empty">No tienes movimientos recurrentes.</div>
+  </div>
+
+  <div class="card">
+    <div class="section-title">Movimientos del mes</div>
+    <table class="tx-table">
+      <thead><tr><th>Fecha</th><th>Tipo</th><th>Categoría</th><th>Descripción</th><th style="text-align:right;">Monto</th><th></th></tr></thead>
+      <tbody id="tx-table-body"></tbody>
+    </table>
+    <div class="empty-msg hidden" id="tx-empty">Sin movimientos registrados este mes.</div>
+  </div>
+</div>
+
+<button class="fab" id="fab-add" title="Agregar movimiento">+</button>
+
+<!-- ============ MODAL: TRANSACCIÓN ============ -->
+<div class="modal-overlay" id="modal-tx">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-tx')">×</button>
+    <h2>Nuevo movimiento</h2>
+    <form id="tx-form">
+      <div class="type-toggle" id="tx-type-toggle">
+        <button type="button" class="type-btn" data-type="gasto">Gasto</button>
+        <button type="button" class="type-btn" data-type="ingreso">Ingreso</button>
+        <button type="button" class="type-btn" data-type="ahorro">Ahorro</button>
+      </div>
+
+      <label for="tx-category">Categoría</label>
+      <select id="tx-category" required></select>
+
+      <div id="tx-subcat-wrap">
+        <label for="tx-subcategory">Subcategoría (opcional)</label>
+        <select id="tx-subcategory">
+          <option value="">Sin subcategoría</option>
+        </select>
+        <div class="subtle-list"><span class="add-link" onclick="promptNewSubcategory()">+ Crear subcategoría nueva</span></div>
+      </div>
+
+      <div id="tx-goal-wrap" class="hidden">
+        <label for="tx-goal">Meta de ahorro</label>
+        <select id="tx-goal"></select>
+      </div>
+
+      <div class="field-row">
+        <div>
+          <label for="tx-amount">Monto (COP)</label>
+          <input type="number" id="tx-amount" min="1" step="1" required>
+        </div>
+        <div>
+          <label for="tx-date">Fecha</label>
+          <input type="date" id="tx-date" required>
+        </div>
+      </div>
+
+      <label for="tx-desc">Descripción</label>
+      <input type="text" id="tx-desc" placeholder="Ej: Mercado semana">
+
+      <button type="submit" class="btn-primary">Guardar movimiento</button>
+    </form>
+  </div>
+</div>
+
+<!-- ============ MODAL: PRESUPUESTO ============ -->
+<div class="modal-overlay" id="modal-budget">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-budget')">×</button>
+    <h2>Definir presupuesto del mes</h2>
+    <form id="budget-form">
+      <label for="budget-category">Categoría de gasto</label>
+      <select id="budget-category" required></select>
+      <label for="budget-amount">Límite mensual (COP)</label>
+      <input type="number" id="budget-amount" min="1" step="1" required>
+      <button type="submit" class="btn-primary">Guardar presupuesto</button>
+    </form>
+  </div>
+</div>
+
+<!-- ============ MODAL: META DE AHORRO ============ -->
+<div class="modal-overlay" id="modal-goal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-goal')">×</button>
+    <h2>Nueva meta de ahorro</h2>
+    <form id="goal-form">
+      <label for="goal-name">Nombre</label>
+      <input type="text" id="goal-name" placeholder="Ej: Fondo de emergencia" required>
+      <label for="goal-target">Monto objetivo (COP)</label>
+      <input type="number" id="goal-target" min="1" step="1" required>
+      <label for="goal-date">Fecha objetivo (opcional)</label>
+      <input type="date" id="goal-date">
+      <button type="submit" class="btn-primary">Crear meta</button>
+    </form>
+  </div>
+</div>
+
+<!-- ============ MODAL: RECURRENTE ============ -->
+<div class="modal-overlay" id="modal-recurring">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-recurring')">×</button>
+    <h2>Nuevo movimiento recurrente</h2>
+    <form id="recurring-form">
+      <div class="type-toggle" id="rec-type-toggle">
+        <button type="button" class="type-btn" data-type="gasto">Gasto</button>
+        <button type="button" class="type-btn" data-type="ingreso">Ingreso</button>
+        <button type="button" class="type-btn" data-type="ahorro">Ahorro</button>
+      </div>
+      <label for="rec-category">Categoría</label>
+      <select id="rec-category" required></select>
+      <div id="rec-goal-wrap" class="hidden">
+        <label for="rec-goal">Meta de ahorro</label>
+        <select id="rec-goal"></select>
+      </div>
+      <div class="field-row">
+        <div>
+          <label for="rec-amount">Monto (COP)</label>
+          <input type="number" id="rec-amount" min="1" step="1" required>
+        </div>
+        <div>
+          <label for="rec-frequency">Frecuencia</label>
+          <select id="rec-frequency">
+            <option value="semanal">Semanal</option>
+            <option value="mensual" selected>Mensual</option>
+            <option value="anual">Anual</option>
+          </select>
+        </div>
+      </div>
+      <label for="rec-next">Próxima fecha</label>
+      <input type="date" id="rec-next" required>
+      <label for="rec-desc">Descripción</label>
+      <input type="text" id="rec-desc" placeholder="Ej: Arriendo">
+      <button type="submit" class="btn-primary">Guardar recurrente</button>
+    </form>
+  </div>
+</div>
+
+<script>
+/* =====================================================
+   CONFIG
+===================================================== */
+const SUPABASE_URL = 'https://csevubkpyummqkuvosnl.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_y17TgRspVZqkbwzCvSzbgw_nAG7JPMq';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const fmt = new Intl.NumberFormat('es-CO', { style:'currency', currency:'COP', maximumFractionDigits:0 });
+
+/* =====================================================
+   STATE
+===================================================== */
+let state = {
+  user: null,
+  categories: [],
+  subcategories: [],
+  goals: [],
+  budgets: [],
+  transactions: [],
+  recurring: [],
+  selectedMonth: monthKey(new Date()),
+  txType: 'gasto',
+  recType: 'gasto',
+  catChart: null,
+  trendChart: null
+};
+
+function monthKey(d){ return d.toISOString().slice(0,7); } // YYYY-MM
+function monthLabel(key){
+  const [y,m] = key.split('-');
+  return new Date(y, m-1, 1).toLocaleDateString('es-CO', { month:'long', year:'numeric' });
+}
+
+/* =====================================================
+   AUTH
+===================================================== */
+document.getElementById('login-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById('login-btn');
+  const errEl = document.getElementById('login-error');
+  errEl.style.display = 'none';
+  btn.disabled = true; btn.textContent = 'Entrando...';
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+  const { data, error } = await sb.auth.signInWithPassword({ email, password });
+  btn.disabled = false; btn.textContent = 'Entrar';
+  if (error){
+    errEl.textContent = 'Correo o contraseña incorrectos.';
+    errEl.style.display = 'block';
+    return;
+  }
+  await onLogin(data.user);
+});
+
+document.getElementById('logout-btn').addEventListener('click', async () => {
+  await sb.auth.signOut();
+  location.reload();
+});
+
+async function checkSession(){
+  const { data } = await sb.auth.getSession();
+  if (data.session?.user){
+    await onLogin(data.session.user);
+  }
+}
+
+async function onLogin(user){
+  state.user = user;
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  document.getElementById('greet-user').textContent = user.email;
+  buildMonthPicker();
+  await loadStaticData();
+  await processDueRecurring();
+  await loadMonthData();
+}
+
+/* =====================================================
+   MONTH PICKER
+===================================================== */
+function buildMonthPicker(){
+  const sel = document.getElementById('month-picker');
+  sel.innerHTML = '';
+  const now = new Date();
+  for (let i=0; i<12; i++){
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const key = monthKey(d);
+    const opt = document.createElement('option');
+    opt.value = key;
+    opt.textContent = monthLabel(key);
+    sel.appendChild(opt);
+  }
+  sel.value = state.selectedMonth;
+  sel.addEventListener('change', async () => {
+    state.selectedMonth = sel.value;
+    await loadMonthData();
+  });
+}
+
+/* =====================================================
+   LOAD STATIC DATA (categories, subcategories, goals)
+===================================================== */
+async function loadStaticData(){
+  const [{ data: cats }, { data: subs }, { data: goals }] = await Promise.all([
+    sb.from('categories').select('*').order('sort_order'),
+    sb.from('subcategories').select('*').eq('user_id', state.user.id),
+    sb.from('savings_goals').select('*').eq('user_id', state.user.id).order('created_at')
+  ]);
+  state.categories = cats || [];
+  state.subcategories = subs || [];
+  state.goals = goals || [];
+  populateCategorySelects();
+  populateGoalSelects();
+  renderGoals();
+}
+
+function populateCategorySelects(){
+  const fill = (selectEl, type) => {
+    selectEl.innerHTML = '';
+    state.categories.filter(c => c.type === type).forEach(c => {
+      const opt = document.createElement('option');
+      opt.value = c.id; opt.textContent = c.name;
+      selectEl.appendChild(opt);
+    });
+  };
+  fill(document.getElementById('tx-category'), state.txType);
+  fill(document.getElementById('rec-category'), state.recType === 'ahorro' ? 'gasto' : state.recType);
+  fill(document.getElementById('budget-category'), 'gasto');
+  populateSubcategorySelect(document.getElementById('tx-category').value);
+}
+
+function populateSubcategorySelect(categoryId){
+  const sel = document.getElementById('tx-subcategory');
+  sel.innerHTML = '<option value="">Sin subcategoría</option>';
+  state.subcategories.filter(s => s.category_id === categoryId).forEach(s => {
+    const opt = document.createElement('option');
+    opt.value = s.id; opt.textContent = s.name;
+    sel.appendChild(opt);
+  });
+}
+
+function populateGoalSelects(){
+  [document.getElementById('tx-goal'), document.getElementById('rec-goal')].forEach(sel => {
+    sel.innerHTML = '';
+    state.goals.forEach(g => {
+      const opt = document.createElement('option');
+      opt.value = g.id; opt.textContent = g.name;
+      sel.appendChild(opt);
+    });
+  });
+}
+
+/* =====================================================
+   RECURRING: generate due transactions on load
+===================================================== */
+async function processDueRecurring(){
+  const { data: recs } = await sb.from('recurring_transactions')
+    .select('*').eq('user_id', state.user.id).eq('active', true);
+  state.recurring = recs || [];
+  const today = new Date().toISOString().slice(0,10);
+  for (const r of state.recurring){
+    let nextDate = r.next_date;
+    let guard = 0;
+    while (nextDate <= today && guard < 60){
+      await sb.from('transactions').insert({
+        user_id: state.user.id, type: r.type, category_id: r.category_id,
+        subcategory_id: r.subcategory_id, savings_goal_id: r.savings_goal_id,
+        amount: r.amount, description: r.description, date: nextDate
+      });
+      nextDate = advanceDate(nextDate, r.frequency);
+      guard++;
+    }
+    if (nextDate !== r.next_date){
+      await sb.from('recurring_transactions').update({ next_date: nextDate }).eq('id', r.id);
+      r.next_date = nextDate;
+    }
+  }
+  renderRecurring();
+}
+
+function advanceDate(dateStr, freq){
+  const d = new Date(dateStr + 'T00:00:00');
+  if (freq === 'semanal') d.setDate(d.getDate() + 7);
+  else if (freq === 'mensual') d.setMonth(d.getMonth() + 1);
+  else if (freq === 'anual') d.setFullYear(d.getFullYear() + 1);
+  return d.toISOString().slice(0,10);
+}
+
+/* =====================================================
+   LOAD MONTH DATA (transactions + budgets for selected month)
+===================================================== */
+async function loadMonthData(){
+  const [y, m] = state.selectedMonth.split('-');
+  const startDate = `${y}-${m}-01`;
+  const endDateObj = new Date(y, m, 0);
+  const endDate = endDateObj.toISOString().slice(0,10);
+
+  const [{ data: txs }, { data: budgets }] = await Promise.all([
+    sb.from('transactions').select('*').eq('user_id', state.user.id)
+      .gte('date', startDate).lte('date', endDate).order('date', { ascending:false }),
+    sb.from('budgets').select('*').eq('user_id', state.user.id).eq('month', startDate)
+  ]);
+  state.transactions = txs || [];
+  state.budgets = budgets || [];
+
+  renderSummary();
+  renderCategoryChart();
+  renderBudgets();
+  renderTxTable();
+  await renderTrendChart();
+}
+
+/* =====================================================
+   RENDER: SUMMARY CARDS
+===================================================== */
+function renderSummary(){
+  const ingreso = sum(state.transactions.filter(t => t.type==='ingreso'));
+  const gasto = sum(state.transactions.filter(t => t.type==='gasto'));
+  const ahorro = sum(state.transactions.filter(t => t.type==='ahorro'));
+  document.getElementById('sum-ingreso').textContent = fmt.format(ingreso);
+  document.getElementById('sum-gasto').textContent = fmt.format(gasto);
+  document.getElementById('sum-ahorro').textContent = fmt.format(ahorro);
+  document.getElementById('sum-balance').textContent = fmt.format(ingreso - gasto - ahorro);
+}
+function sum(arr){ return arr.reduce((a,t) => a + Number(t.amount), 0); }
+
+/* =====================================================
+   RENDER: CATEGORY DONUT CHART
+===================================================== */
+function renderCategoryChart(){
+  const gastos = state.transactions.filter(t => t.type === 'gasto');
+  const byCategory = {};
+  gastos.forEach(t => {
+    const cat = state.categories.find(c => c.id === t.category_id);
+    const name = cat ? cat.name : 'Otros';
+    byCategory[name] = (byCategory[name] || { total:0, color: cat?.color || '#94A3B8' });
+    byCategory[name].total += Number(t.amount);
+  });
+  const labels = Object.keys(byCategory);
+  const emptyEl = document.getElementById('chart-cat-empty');
+  const canvas = document.getElementById('chart-categories');
+  if (labels.length === 0){
+    emptyEl.classList.remove('hidden');
+    canvas.classList.add('hidden');
+    if (state.catChart) state.catChart.destroy();
+    return;
+  }
+  emptyEl.classList.add('hidden');
+  canvas.classList.remove('hidden');
+  const data = labels.map(l => byCategory[l].total);
+  const colors = labels.map(l => byCategory[l].color);
+  if (state.catChart) state.catChart.destroy();
+  state.catChart = new Chart(canvas, {
+    type: 'doughnut',
+    data: { labels, datasets: [{ data, backgroundColor: colors, borderWidth: 0 }] },
+    options: {
+      plugins: { legend: { position: 'bottom', labels: { color: '#a89fc4', font: { size: 11 }, padding: 12 } } },
+      cutout: '68%'
+    }
+  });
+}
+
+/* =====================================================
+   RENDER: TREND CHART (last 6 months)
+===================================================== */
+async function renderTrendChart(){
+  const months = [];
+  const now = new Date(state.selectedMonth + '-01T00:00:00');
+  for (let i=5; i>=0; i--){
+    months.push(monthKey(new Date(now.getFullYear(), now.getMonth()-i, 1)));
+  }
+  const start = months[0] + '-01';
+  const endObj = new Date(now.getFullYear(), now.getMonth()+1, 0);
+  const end = endObj.toISOString().slice(0,10);
+
+  const { data: txs } = await sb.from('transactions').select('type,amount,date')
+    .eq('user_id', state.user.id).gte('date', start).lte('date', end);
+
+  const ingresoByMonth = {}, gastoByMonth = {};
+  months.forEach(m => { ingresoByMonth[m]=0; gastoByMonth[m]=0; });
+  (txs||[]).forEach(t => {
+    const mk = t.date.slice(0,7);
+    if (t.type === 'ingreso') ingresoByMonth[mk] = (ingresoByMonth[mk]||0) + Number(t.amount);
+    if (t.type === 'gasto') gastoByMonth[mk] = (gastoByMonth[mk]||0) + Number(t.amount);
+  });
+
+  const canvas = document.getElementById('chart-trend');
+  if (state.trendChart) state.trendChart.destroy();
+  state.trendChart = new Chart(canvas, {
+    type: 'bar',
+    data: {
+      labels: months.map(m => monthLabel(m).split(' ')[0]),
+      datasets: [
+        { label: 'Ingresos', data: months.map(m=>ingresoByMonth[m]), backgroundColor: '#34d399', borderRadius: 4 },
+        { label: 'Gastos', data: months.map(m=>gastoByMonth[m]), backgroundColor: '#f87171', borderRadius: 4 }
+      ]
+    },
+    options: {
+      plugins: { legend: { position:'bottom', labels: { color:'#a89fc4', font:{size:11} } } },
+      scales: {
+        x: { ticks: { color:'#a89fc4' }, grid: { display:false } },
+        y: { ticks: { color:'#a89fc4' }, grid: { color:'#2b2440' } }
+      }
+    }
+  });
+}
+
+/* =====================================================
+   RENDER: BUDGETS
+===================================================== */
+function renderBudgets(){
+  const wrap = document.getElementById('budgets-list');
+  const emptyEl = document.getElementById('budgets-empty');
+  wrap.innerHTML = '';
+  if (state.budgets.length === 0){ emptyEl.classList.remove('hidden'); return; }
+  emptyEl.classList.add('hidden');
+  state.budgets.forEach(b => {
+    const cat = state.categories.find(c => c.id === b.category_id);
+    const spent = sum(state.transactions.filter(t => t.type==='gasto' && t.category_id === b.category_id));
+    const pct = Math.min(100, Math.round((spent / Number(b.amount_limit)) * 100));
+    const over = spent > Number(b.amount_limit);
+    const div = document.createElement('div');
+    div.className = 'bar-item';
+    div.innerHTML = `
+      <div class="bar-top">
+        <span class="name">${cat ? cat.name : 'Categoría'}</span>
+        <span class="nums">${fmt.format(spent)} / ${fmt.format(b.amount_limit)}</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill ${over ? 'over':''}" style="width:${pct}%"></div></div>`;
+    wrap.appendChild(div);
+  });
+}
+
+/* =====================================================
+   RENDER: GOALS
+===================================================== */
+function renderGoals(){
+  const wrap = document.getElementById('goals-list');
+  const emptyEl = document.getElementById('goals-empty');
+  wrap.innerHTML = '';
+  if (state.goals.length === 0){ emptyEl.classList.remove('hidden'); return; }
+  emptyEl.classList.add('hidden');
+  state.goals.forEach(g => {
+    const pct = Math.min(100, Math.round((Number(g.current_amount) / Number(g.target_amount)) * 100));
+    const div = document.createElement('div');
+    div.className = 'bar-item';
+    div.innerHTML = `
+      <div class="bar-top">
+        <span class="name">${g.name}</span>
+        <span class="nums">${fmt.format(g.current_amount)} / ${fmt.format(g.target_amount)}</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" style="width:${pct}%; background:#fbbf24;"></div></div>`;
+    wrap.appendChild(div);
+  });
+}
+
+/* =====================================================
+   RENDER: RECURRING LIST
+===================================================== */
+function renderRecurring(){
+  const wrap = document.getElementById('recurring-list');
+  const emptyEl = document.getElementById('recurring-empty');
+  wrap.innerHTML = '';
+  if (state.recurring.length === 0){ emptyEl.classList.remove('hidden'); return; }
+  emptyEl.classList.add('hidden');
+  state.recurring.forEach(r => {
+    const cat = state.categories.find(c => c.id === r.category_id);
+    const div = document.createElement('div');
+    div.className = 'rec-row';
+    div.innerHTML = `
+      <div class="rec-info">
+        <div class="desc">${r.description || cat?.name || 'Movimiento'} — ${fmt.format(r.amount)}</div>
+        <div class="meta">${r.frequency} · próximo: ${r.next_date} · <span class="tag tag-${r.type}">${r.type}</span></div>
+      </div>
+      <button class="toggle ${r.active ? 'on':''}" onclick="toggleRecurring('${r.id}', ${!r.active})"></button>`;
+    wrap.appendChild(div);
+  });
+}
+
+async function toggleRecurring(id, newActive){
+  await sb.from('recurring_transactions').update({ active: newActive }).eq('id', id);
+  const { data } = await sb.from('recurring_transactions').select('*').eq('user_id', state.user.id);
+  state.recurring = data || [];
+  renderRecurring();
+}
+
+/* =====================================================
+   RENDER: TRANSACTIONS TABLE
+===================================================== */
+function renderTxTable(){
+  const body = document.getElementById('tx-table-body');
+  const emptyEl = document.getElementById('tx-empty');
+  body.innerHTML = '';
+  if (state.transactions.length === 0){ emptyEl.classList.remove('hidden'); return; }
+  emptyEl.classList.add('hidden');
+  state.transactions.forEach(t => {
+    const cat = state.categories.find(c => c.id === t.category_id);
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${t.date}</td>
+      <td><span class="tag tag-${t.type}">${t.type}</span></td>
+      <td>${cat ? cat.name : '—'}</td>
+      <td>${t.description || '—'}</td>
+      <td style="text-align:right;" class="num">${fmt.format(t.amount)}</td>
+      <td><button class="del-btn" onclick="deleteTx('${t.id}')">×</button></td>`;
+    body.appendChild(tr);
+  });
+}
+
+async function deleteTx(id){
+  if (!confirm('¿Eliminar este movimiento?')) return;
+  await sb.from('transactions').delete().eq('id', id);
+  await loadMonthData();
+  await loadStaticData(); // refresca metas si era un ahorro
+}
+
+/* =====================================================
+   MODALS
+===================================================== */
+function openModal(id){ document.getElementById(id).classList.add('open'); }
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+
+document.getElementById('fab-add').addEventListener('click', () => {
+  document.getElementById('tx-date').value = new Date().toISOString().slice(0,10);
+  setTxType('gasto');
+  openModal('modal-tx');
+});
+
+function openBudgetModal(){ openModal('modal-budget'); }
+function openGoalModal(){ openModal('modal-goal'); }
+function openRecurringModal(){
+  setRecType('gasto');
+  document.getElementById('rec-next').value = new Date().toISOString().slice(0,10);
+  openModal('modal-recurring');
+}
+
+/* --- Type toggles --- */
+function setTxType(type){
+  state.txType = type;
+  document.querySelectorAll('#tx-type-toggle .type-btn').forEach(b => {
+    b.classList.toggle('active-'+b.dataset.type, b.dataset.type === type);
+  });
+  document.getElementById('tx-goal-wrap').classList.toggle('hidden', type !== 'ahorro');
+  document.getElementById('tx-subcat-wrap').classList.toggle('hidden', type === 'ahorro');
+  const catSel = document.getElementById('tx-category');
+  catSel.innerHTML = '';
+  const filterType = type === 'ahorro' ? 'gasto' : type; // reutilizamos categorias de gasto como "destino" no aplica; ahorro no necesita categoria de gasto/ingreso
+  if (type === 'ahorro'){
+    catSel.closest('div, form').querySelector('label[for="tx-category"]')?.classList.add('hidden');
+  }
+  state.categories.filter(c => c.type === (type === 'ahorro' ? 'gasto' : type)).forEach(c => {
+    const opt = document.createElement('option');
+    opt.value = c.id; opt.textContent = c.name;
+    catSel.appendChild(opt);
+  });
+  populateSubcategorySelect(catSel.value);
+}
+document.querySelectorAll('#tx-type-toggle .type-btn').forEach(b => {
+  b.addEventListener('click', () => setTxType(b.dataset.type));
+});
+document.getElementById('tx-category').addEventListener('change', (e) => {
+  populateSubcategorySelect(e.target.value);
+});
+
+function setRecType(type){
+  state.recType = type;
+  document.querySelectorAll('#rec-type-toggle .type-btn').forEach(b => {
+    b.classList.toggle('active-'+b.dataset.type, b.dataset.type === type);
+  });
+  document.getElementById('rec-goal-wrap').classList.toggle('hidden', type !== 'ahorro');
+  const sel = document.getElementById('rec-category');
+  sel.innerHTML = '';
+  state.categories.filter(c => c.type === (type === 'ahorro' ? 'gasto' : type)).forEach(c => {
+    const opt = document.createElement('option');
+    opt.value = c.id; opt.textContent = c.name;
+    sel.appendChild(opt);
+  });
+}
+document.querySelectorAll('#rec-type-toggle .type-btn').forEach(b => {
+  b.addEventListener('click', () => setRecType(b.dataset.type));
+});
+
+/* --- Subcategoría nueva --- */
+async function promptNewSubcategory(){
+  const name = prompt('Nombre de la nueva subcategoría:');
+  if (!name || !name.trim()) return;
+  const categoryId = document.getElementById('tx-category').value;
+  const { data, error } = await sb.from('subcategories')
+    .insert({ user_id: state.user.id, category_id: categoryId, name: name.trim() })
+    .select().single();
+  if (error){ alert('No se pudo crear la subcategoría.'); return; }
+  state.subcategories.push(data);
+  populateSubcategorySelect(categoryId);
+  document.getElementById('tx-subcategory').value = data.id;
+}
+
+/* =====================================================
+   FORM SUBMITS
+===================================================== */
+document.getElementById('tx-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const payload = {
+    user_id: state.user.id,
+    type: state.txType,
+    category_id: state.txType === 'ahorro' ? null : document.getElementById('tx-category').value,
+    subcategory_id: document.getElementById('tx-subcategory').value || null,
+    savings_goal_id: state.txType === 'ahorro' ? document.getElementById('tx-goal').value : null,
+    amount: Number(document.getElementById('tx-amount').value),
+    description: document.getElementById('tx-desc').value.trim() || null,
+    date: document.getElementById('tx-date').value
+  };
+  if (state.txType === 'ahorro' && !payload.savings_goal_id){
+    alert('Crea primero una meta de ahorro.'); return;
+  }
+  const { error } = await sb.from('transactions').insert(payload);
+  if (error){ alert('Error al guardar: ' + error.message); return; }
+  closeModal('modal-tx');
+  e.target.reset();
+  await loadMonthData();
+  await loadStaticData();
+});
+
+document.getElementById('budget-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const [y,m] = state.selectedMonth.split('-');
+  const monthDate = `${y}-${m}-01`;
+  const payload = {
+    user_id: state.user.id,
+    category_id: document.getElementById('budget-category').value,
+    month: monthDate,
+    amount_limit: Number(document.getElementById('budget-amount').value)
+  };
+  const { error } = await sb.from('budgets').upsert(payload, { onConflict: 'user_id,category_id,month' });
+  if (error){ alert('Error al guardar: ' + error.message); return; }
+  closeModal('modal-budget');
+  e.target.reset();
+  await loadMonthData();
+});
+
+document.getElementById('goal-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const payload = {
+    user_id: state.user.id,
+    name: document.getElementById('goal-name').value.trim(),
+    target_amount: Number(document.getElementById('goal-target').value),
+    target_date: document.getElementById('goal-date').value || null
+  };
+  const { error } = await sb.from('savings_goals').insert(payload);
+  if (error){ alert('Error al guardar: ' + error.message); return; }
+  closeModal('modal-goal');
+  e.target.reset();
+  await loadStaticData();
+});
+
+document.getElementById('recurring-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const payload = {
+    user_id: state.user.id,
+    type: state.recType,
+    category_id: state.recType === 'ahorro' ? null : document.getElementById('rec-category').value,
+    savings_goal_id: state.recType === 'ahorro' ? document.getElementById('rec-goal').value : null,
+    amount: Number(document.getElementById('rec-amount').value),
+    frequency: document.getElementById('rec-frequency').value,
+    next_date: document.getElementById('rec-next').value,
+    description: document.getElementById('rec-desc').value.trim() || null,
+    active: true
+  };
+  if (state.recType === 'ahorro' && !payload.savings_goal_id){
+    alert('Crea primero una meta de ahorro.'); return;
+  }
+  const { error } = await sb.from('recurring_transactions').insert(payload);
+  if (error){ alert('Error al guardar: ' + error.message); return; }
+  closeModal('modal-recurring');
+  e.target.reset();
+  const { data } = await sb.from('recurring_transactions').select('*').eq('user_id', state.user.id);
+  state.recurring = data || [];
+  renderRecurring();
+});
+
+/* =====================================================
+   INIT
+===================================================== */
+checkSession();
+</script>
+</body>
+</html>
