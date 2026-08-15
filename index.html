@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- Mejoras para iOS: Evitar auto-zoom y configurar barra de estado -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Finanzas — Registro personal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -49,9 +52,11 @@
   .login-card h1{ font-family:'Fraunces', serif; font-size: 28px; font-weight: 500; margin-bottom: 6px; }
   .login-card p.sub{ color: var(--text-dim); font-size: 14px; margin-bottom: 28px; }
   label{ display:block; font-size: 13px; color: var(--text-dim); margin-bottom: 6px; margin-top: 16px; }
+  
+  /* Aumento de font-size a 16px para evitar auto-zoom en iOS */
   input, select{
     width:100%; background: var(--bg-alt); border: 1px solid var(--border);
-    border-radius: 8px; padding: 11px 12px; color: var(--text); font-size: 14px; font-family: inherit;
+    border-radius: 8px; padding: 11px 12px; color: var(--text); font-size: 16px; font-family: inherit;
     outline: none; transition: border-color .15s;
   }
   input:focus, select:focus{ border-color: var(--purple); }
@@ -94,6 +99,7 @@
   .nav-item{
     flex:1; padding: 12px 0 10px; text-align:center; color: var(--text-faint);
     font-size: 11px; font-weight: 600; display:flex; flex-direction:column; align-items:center; gap:3px;
+    cursor: pointer;
   }
   .nav-item .nav-icon{ font-size: 20px; opacity:.6; transition: all .15s; }
   .nav-item.active{ color: var(--purple-light); }
@@ -151,7 +157,7 @@
   .bar-item{ margin-bottom: 14px; }
   .bar-item:last-child{ margin-bottom:0; }
   .bar-top{ display:flex; justify-content:space-between; font-size: 13px; margin-bottom: 5px; }
-  .bar-top .name{ color: var(--text); font-weight: 500; }
+  .bar-top .name{ color: var(--text); font-weight: 500; display:flex; align-items:center; gap:6px; }
   .bar-top .nums{ color: var(--text-dim); }
   .bar-track{ height: 7px; background: var(--bg-alt); border-radius: 4px; overflow:hidden; }
   .bar-fill{ height: 100%; border-radius: 4px; background: var(--purple); transition: width .3s; }
@@ -162,11 +168,12 @@
   .tag-gasto{ background: rgba(248,113,113,.15); color: var(--coral); }
   .tag-ingreso{ background: rgba(52,211,153,.15); color: var(--emerald); }
   .tag-ahorro{ background: rgba(251,191,36,.15); color: var(--amber); }
-  .del-btn{ background:none; color: var(--text-faint); font-size: 16px; padding: 2px 6px; border-radius: 4px; }
+  .del-btn{ background:none; color: var(--text-faint); font-size: 16px; padding: 2px 6px; border-radius: 4px; cursor: pointer;}
   .del-btn:hover{ color: var(--coral); }
+  .edit-btn:hover{ color: var(--purple-light); }
   .rec-row{ display:flex; align-items:center; justify-content:space-between; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
   .rec-row:last-child{ border-bottom: none; }
-  .rec-info .desc{ font-weight:500; }
+  .rec-info .desc{ font-weight:500; display:flex; align-items:center; gap: 8px;}
   .rec-info .meta{ color: var(--text-faint); font-size: 12px; margin-top:2px; }
   .toggle{ width: 34px; height: 20px; border-radius: 20px; background: var(--border); position:relative; cursor:pointer; border:none; flex-shrink:0; }
   .toggle.on{ background: var(--purple); }
@@ -189,7 +196,7 @@
     width: 100%; max-width: 420px; max-height: 88vh; overflow-y: auto; padding: 26px;
   }
   .modal h2{ font-family:'Fraunces',serif; font-size: 19px; font-weight:500; margin-bottom: 18px; }
-  .modal-close{ float:right; background:none; color: var(--text-dim); font-size:20px; }
+  .modal-close{ float:right; background:none; color: var(--text-dim); font-size:20px; cursor: pointer; }
   .type-toggle{ display:flex; gap:8px; margin-top: 4px; }
   .type-btn{ flex:1; background: var(--bg-alt); border: 1px solid var(--border); color: var(--text-dim); padding: 9px; border-radius: 8px; font-size: 13px; font-weight:500; }
   .type-btn.active-gasto{ background: rgba(248,113,113,.15); border-color: var(--coral); color: var(--coral); }
@@ -207,6 +214,8 @@
     .row{ grid-template-columns: 1fr; }
     .field-row{ grid-template-columns: 1fr; }
   }
+  
+  .header-actions { display:flex; gap:8px; }
 </style>
 </head>
 <body>
@@ -237,60 +246,8 @@
     <button class="icon-btn" id="logout-btn">Salir</button>
   </header>
 
-  <!-- ======= PANTALLA: REGISTRO RÁPIDO ======= -->
-  <div class="screen active" id="screen-registro">
-    <form id="tx-form" class="quick-form">
-      <div class="type-toggle" id="tx-type-toggle">
-        <button type="button" class="type-btn" data-type="gasto">Gasto</button>
-        <button type="button" class="type-btn" data-type="ingreso">Ingreso</button>
-        <button type="button" class="type-btn" data-type="ahorro">Ahorro</button>
-      </div>
-
-      <label for="tx-desc">Descripción</label>
-      <input type="text" id="tx-desc" placeholder="Ej: Mercado, Uber, Netflix..." autocomplete="off">
-      <div class="suggestion-hint" id="tx-suggestion-hint">✨ Categoría sugerida según tu historial</div>
-
-      <div id="tx-cat-wrap">
-        <label for="tx-category">Categoría</label>
-        <select id="tx-category" required></select>
-      </div>
-
-      <div id="tx-subcat-wrap">
-        <label for="tx-subcategory">Subcategoría (opcional)</label>
-        <select id="tx-subcategory">
-          <option value="">Sin subcategoría</option>
-        </select>
-        <div class="subtle-list"><span class="add-link" onclick="promptNewSubcategory()">+ Crear subcategoría nueva</span></div>
-      </div>
-
-      <div id="tx-goal-wrap" class="hidden">
-        <label for="tx-goal">Meta de ahorro</label>
-        <select id="tx-goal"></select>
-      </div>
-
-      <div class="field-row">
-        <div>
-          <label for="tx-amount">Monto (COP)</label>
-          <input type="number" id="tx-amount" min="1" step="1" required>
-        </div>
-        <div>
-          <label for="tx-date">Fecha</label>
-          <input type="date" id="tx-date" required>
-        </div>
-      </div>
-
-      <button type="submit" class="btn-primary">Guardar movimiento</button>
-    </form>
-
-    <div class="recent-list">
-      <div class="section-title" style="margin-top:18px;">Últimas transacciones</div>
-      <div id="recent-tx-list"></div>
-      <div class="empty-msg hidden" id="recent-tx-empty">Todavía no has registrado nada.</div>
-    </div>
-  </div>
-
-  <!-- ======= PANTALLA: DASHBOARD ======= -->
-  <div class="screen" id="screen-dashboard">
+  <!-- ======= PANTALLA: DASHBOARD (Ahora es la activa por defecto) ======= -->
+  <div class="screen active" id="screen-dashboard">
     <div class="top-right" style="justify-content:flex-end; margin-bottom:14px;">
       <select id="month-picker"></select>
     </div>
@@ -351,17 +308,72 @@
       <div class="empty-msg hidden" id="tx-empty">Sin movimientos registrados este mes.</div>
     </div>
   </div>
+
+  <!-- ======= PANTALLA: REGISTRO RÁPIDO ======= -->
+  <div class="screen" id="screen-registro">
+    <form id="tx-form" class="quick-form">
+      <div class="type-toggle" id="tx-type-toggle">
+        <button type="button" class="type-btn" data-type="gasto">Gasto</button>
+        <button type="button" class="type-btn" data-type="ingreso">Ingreso</button>
+        <button type="button" class="type-btn" data-type="ahorro">Ahorro</button>
+      </div>
+
+      <label for="tx-desc">Descripción</label>
+      <input type="text" id="tx-desc" placeholder="Ej: Mercado, Uber, Netflix..." autocomplete="off">
+      <div class="suggestion-hint" id="tx-suggestion-hint">✨ Categoría sugerida según tu historial</div>
+
+      <div id="tx-cat-wrap">
+        <label for="tx-category">Categoría</label>
+        <select id="tx-category" required></select>
+      </div>
+
+      <div id="tx-subcat-wrap">
+        <label for="tx-subcategory">Subcategoría (opcional)</label>
+        <select id="tx-subcategory">
+          <option value="">Sin subcategoría</option>
+        </select>
+        <div class="subtle-list"><span class="add-link" onclick="promptNewSubcategory()">+ Crear subcategoría nueva</span></div>
+      </div>
+
+      <div id="tx-goal-wrap" class="hidden">
+        <label for="tx-goal">Meta de ahorro</label>
+        <select id="tx-goal"></select>
+      </div>
+
+      <div class="field-row">
+        <div>
+          <!-- Type cambiado a tel para autoformato en celulares -->
+          <label for="tx-amount">Monto (COP)</label>
+          <input type="tel" id="tx-amount" required>
+        </div>
+        <div>
+          <label for="tx-date">Fecha</label>
+          <input type="date" id="tx-date" required>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-primary" id="tx-submit-btn">Guardar movimiento</button>
+      <button type="button" class="btn-primary hidden" id="tx-cancel-edit-btn" style="background:var(--bg-alt); color:var(--text); margin-top:8px;">Cancelar Edición</button>
+    </form>
+
+    <div class="recent-list">
+      <div class="section-title" style="margin-top:18px;">Últimas transacciones</div>
+      <div id="recent-tx-list"></div>
+      <div class="empty-msg hidden" id="recent-tx-empty">Todavía no has registrado nada.</div>
+    </div>
+  </div>
+
 </div>
 
-<!-- ======= NAV INFERIOR ======= -->
+<!-- ======= NAV INFERIOR (Orden invertido) ======= -->
 <div class="bottom-nav" id="bottom-nav">
-  <div class="nav-item active" data-screen="screen-registro">
-    <span class="nav-icon">✚</span>
-    <span>Registro</span>
-  </div>
-  <div class="nav-item" data-screen="screen-dashboard">
+  <div class="nav-item active" data-screen="screen-dashboard">
     <span class="nav-icon">▤</span>
     <span>Dashboard</span>
+  </div>
+  <div class="nav-item" data-screen="screen-registro">
+    <span class="nav-icon">✚</span>
+    <span>Registro</span>
   </div>
 </div>
 
@@ -374,7 +386,7 @@
       <label for="budget-category">Categoría de gasto</label>
       <select id="budget-category" required></select>
       <label for="budget-amount">Límite mensual (COP)</label>
-      <input type="number" id="budget-amount" min="1" step="1" required>
+      <input type="tel" id="budget-amount" required>
       <button type="submit" class="btn-primary">Guardar presupuesto</button>
     </form>
   </div>
@@ -389,7 +401,7 @@
       <label for="goal-name">Nombre</label>
       <input type="text" id="goal-name" placeholder="Ej: Fondo de emergencia" required>
       <label for="goal-target">Monto objetivo (COP)</label>
-      <input type="number" id="goal-target" min="1" step="1" required>
+      <input type="tel" id="goal-target" required>
       <label for="goal-date">Fecha objetivo (opcional)</label>
       <input type="date" id="goal-date">
       <button type="submit" class="btn-primary">Crear meta</button>
@@ -417,7 +429,7 @@
       <div class="field-row">
         <div>
           <label for="rec-amount">Monto (COP)</label>
-          <input type="number" id="rec-amount" min="1" step="1" required>
+          <input type="tel" id="rec-amount" required>
         </div>
         <div>
           <label for="rec-frequency">Frecuencia</label>
@@ -462,7 +474,8 @@ let state = {
   txType: 'gasto',
   recType: 'gasto',
   catChart: null,
-  trendChart: null
+  trendChart: null,
+  editTxId: null // Guardará el ID si estamos editando un movimiento
 };
 
 function pad2(n){ return String(n).padStart(2, '0'); }
@@ -470,10 +483,30 @@ function toLocalISODate(d){
   return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
 }
 function todayStr(){ return toLocalISODate(new Date()); }
-function monthKey(d){ return `${d.getFullYear()}-${pad2(d.getMonth()+1)}`; } // YYYY-MM, en hora local
+function monthKey(d){ return `${d.getFullYear()}-${pad2(d.getMonth()+1)}`; }
 function monthLabel(key){
   const [y,m] = key.split('-');
   return new Date(y, m-1, 1).toLocaleDateString('es-CO', { month:'long', year:'numeric' });
+}
+
+/* =====================================================
+   AUTO-FORMATO CANTIDADES (Añade comas/puntos automáticos)
+===================================================== */
+function formatCurrencyInput(e) {
+  let value = this.value.replace(/\D/g, ''); // Remueve no-dígitos
+  if (value === '') { this.value = ''; return; }
+  this.value = new Intl.NumberFormat('es-CO').format(value);
+}
+
+['tx-amount', 'budget-amount', 'goal-target', 'rec-amount'].forEach(id => {
+  const el = document.getElementById(id);
+  if(el) el.addEventListener('input', formatCurrencyInput);
+});
+
+// Función de utilidad para extraer el número puro del input
+function getAmountNum(id) {
+  const val = document.getElementById(id).value.replace(/\D/g, '');
+  return Number(val);
 }
 
 /* =====================================================
@@ -524,7 +557,7 @@ async function onLogin(user){
 }
 
 /* =====================================================
-   NAV INFERIOR (cambio de pantalla)
+   NAV INFERIOR
 ===================================================== */
 document.querySelectorAll('.nav-item').forEach(item => {
   item.addEventListener('click', () => {
@@ -558,16 +591,15 @@ function buildMonthPicker(){
 }
 
 /* =====================================================
-   LOAD STATIC DATA (categories, subcategories, goals)
+   LOAD STATIC DATA
 ===================================================== */
 async function loadStaticData(){
   const [{ data: cats }, { data: subs }, { data: goals }, { data: hist }] = await Promise.all([
     sb.from('categories').select('*').order('sort_order'),
     sb.from('subcategories').select('*').eq('user_id', state.user.id),
     sb.from('savings_goals').select('*').eq('user_id', state.user.id).order('created_at'),
-    sb.from('transactions').select('type,description,category_id,subcategory_id')
-      .eq('user_id', state.user.id).not('description', 'is', null)
-      .order('created_at', { ascending:false }).limit(400)
+    sb.from('transactions').select('id,type,description,category_id,subcategory_id,amount,date,savings_goal_id')
+      .eq('user_id', state.user.id).order('created_at', { ascending:false }).limit(400)
   ]);
   state.categories = cats || [];
   state.subcategories = subs || [];
@@ -579,10 +611,7 @@ async function loadStaticData(){
 }
 
 /* =====================================================
-   SUGERENCIA AUTOMÁTICA DE CATEGORÍA
-   Busca en el historial de descripciones del usuario (mismo tipo)
-   y sugiere la categoría más frecuente para descripciones iguales
-   o parecidas (coincidencia de palabras).
+   SUGERENCIA CATEGORÍA
 ===================================================== */
 function normalizeText(s){
   return (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
@@ -594,10 +623,7 @@ function suggestCategory(desc, type){
   if (!norm || !state.descHistory) return null;
   const candidates = state.descHistory.filter(h => h.type === type && h.description);
 
-  // 1. Coincidencia exacta de descripción normalizada
   let pool = candidates.filter(h => normalizeText(h.description) === norm);
-
-  // 2. Si no hay exacta, coincidencia por palabras en común (>=3 letras)
   if (pool.length === 0){
     const tokens = norm.split(' ').filter(t => t.length >= 3);
     if (tokens.length === 0) return null;
@@ -612,7 +638,6 @@ function suggestCategory(desc, type){
   }
   if (pool.length === 0) return null;
 
-  // Categoria mas frecuente dentro del pool (mas reciente como desempate)
   const freq = {};
   pool.forEach(h => { freq[h.category_id] = (freq[h.category_id] || 0) + 1; });
   let bestCat = null, bestCount = -1;
@@ -630,7 +655,7 @@ document.getElementById('tx-desc').addEventListener('input', (e) => {
   clearTimeout(suggestDebounce);
   const val = e.target.value;
   suggestDebounce = setTimeout(() => {
-    if (categoryTouchedByUser || state.txType === 'ahorro') return;
+    if (categoryTouchedByUser || state.txType === 'ahorro' || state.editTxId) return;
     const s = suggestCategory(val, state.txType);
     const hint = document.getElementById('tx-suggestion-hint');
     if (s && s.category_id){
@@ -688,7 +713,7 @@ function populateGoalSelects(){
 }
 
 /* =====================================================
-   RECURRING: generate due transactions on load
+   RECURRING LOGIC
 ===================================================== */
 async function processDueRecurring(){
   const { data: recs } = await sb.from('recurring_transactions')
@@ -724,7 +749,7 @@ function advanceDate(dateStr, freq){
 }
 
 /* =====================================================
-   LOAD MONTH DATA (transactions + budgets for selected month)
+   LOAD MONTH DATA
 ===================================================== */
 async function loadMonthData(){
   const [y, m] = state.selectedMonth.split('-');
@@ -748,12 +773,12 @@ async function loadMonthData(){
 }
 
 /* =====================================================
-   RENDER: FILA DE TRANSACCIÓN (reutilizada en "Últimas" y "Mes")
+   RENDER: TRANSACTIONS ITEMS
 ===================================================== */
 const TX_DOT_COLOR = { gasto: 'var(--coral)', ingreso: 'var(--emerald)', ahorro: 'var(--amber)' };
 const TX_SIGN = { gasto: '-', ingreso: '+', ahorro: '+' };
 
-function txItemHTML(t, showDelete){
+function txItemHTML(t, showActions){
   const cat = state.categories.find(c => c.id === t.category_id);
   const goal = state.goals.find(g => g.id === t.savings_goal_id);
   const label = t.description || cat?.name || goal?.name || 'Movimiento';
@@ -768,11 +793,16 @@ function txItemHTML(t, showDelete){
     </div>
     <div class="r-right">
       <div class="r-amount" style="color:${TX_DOT_COLOR[t.type]}">${TX_SIGN[t.type]}${fmt.format(t.amount)}</div>
-      ${showDelete ? `<button class="del-btn" onclick="deleteTx('${t.id}')">×</button>` : ''}
+      ${showActions ? `
+      <div style="display:flex; gap:2px;">
+        <button class="del-btn edit-btn" onclick="editTx('${t.id}')">✎</button>
+        <button class="del-btn" onclick="deleteTx('${t.id}')">×</button>
+      </div>
+      ` : ''}
     </div>`;
 }
 
-function renderTxItemsInto(containerId, emptyId, list, showDelete){
+function renderTxItemsInto(containerId, emptyId, list, showActions){
   const wrap = document.getElementById(containerId);
   const emptyEl = document.getElementById(emptyId);
   wrap.innerHTML = '';
@@ -782,22 +812,94 @@ function renderTxItemsInto(containerId, emptyId, list, showDelete){
     const div = document.createElement('div');
     div.className = 'recent-item';
     div.style.animationDelay = Math.min(i * 30, 300) + 'ms';
-    div.innerHTML = txItemHTML(t, showDelete);
+    div.innerHTML = txItemHTML(t, showActions);
     wrap.appendChild(div);
   });
 }
 
-/* =====================================================
-   ÚLTIMAS TRANSACCIONES (pantalla de registro rápido)
-===================================================== */
 async function loadRecentTx(){
   const { data } = await sb.from('transactions').select('*')
     .eq('user_id', state.user.id).order('created_at', { ascending:false }).limit(8);
-  renderTxItemsInto('recent-tx-list', 'recent-tx-empty', data || [], false);
+  renderTxItemsInto('recent-tx-list', 'recent-tx-empty', data || [], true);
 }
 
 /* =====================================================
-   RENDER: SUMMARY CARDS
+   EDIT/DELETE FUNCTIONS
+===================================================== */
+async function deleteTx(id){
+  if (!confirm('¿Eliminar este movimiento?')) return;
+  await sb.from('transactions').delete().eq('id', id);
+  await loadMonthData();
+  await loadStaticData(); 
+  await loadRecentTx();
+}
+
+async function deleteBudget(id){
+  if (!confirm('¿Eliminar este presupuesto?')) return;
+  await sb.from('budgets').delete().eq('id', id);
+  await loadMonthData();
+}
+
+async function deleteGoal(id){
+  if (!confirm('¿Eliminar esta meta de ahorro?')) return;
+  await sb.from('savings_goals').delete().eq('id', id);
+  await loadStaticData();
+}
+
+async function deleteRecurring(id){
+  if (!confirm('¿Eliminar este movimiento recurrente?')) return;
+  await sb.from('recurring_transactions').delete().eq('id', id);
+  const { data } = await sb.from('recurring_transactions').select('*').eq('user_id', state.user.id);
+  state.recurring = data || [];
+  renderRecurring();
+}
+
+function editTx(id) {
+  // Buscamos el movimiento
+  const t = state.transactions.find(x => x.id === id) || state.descHistory.find(x => x.id === id);
+  if(!t) return;
+  
+  // Cambiamos a la pestaña de registro
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelector('[data-screen="screen-registro"]').classList.add('active');
+  document.getElementById('screen-registro').classList.add('active');
+
+  // Llenar el formulario
+  setTxType(t.type);
+  document.getElementById('tx-amount').value = new Intl.NumberFormat('es-CO').format(t.amount);
+  document.getElementById('tx-date').value = t.date;
+  document.getElementById('tx-desc').value = t.description || '';
+  
+  // Timeout ligero para que los dropdowns terminen de renderizarse según el tipo
+  setTimeout(() => {
+    if(t.type === 'ahorro') {
+      document.getElementById('tx-goal').value = t.savings_goal_id;
+    } else {
+      document.getElementById('tx-category').value = t.category_id;
+      populateSubcategorySelect(t.category_id);
+      document.getElementById('tx-subcategory').value = t.subcategory_id || '';
+    }
+  }, 100);
+
+  // Configurar estado de edición
+  state.editTxId = t.id;
+  document.getElementById('tx-submit-btn').textContent = 'Actualizar movimiento';
+  document.getElementById('tx-cancel-edit-btn').classList.remove('hidden');
+}
+
+function cancelEditTx() {
+  state.editTxId = null;
+  document.getElementById('tx-form').reset();
+  document.getElementById('tx-date').value = todayStr();
+  document.getElementById('tx-submit-btn').textContent = 'Guardar movimiento';
+  document.getElementById('tx-cancel-edit-btn').classList.add('hidden');
+  setTxType(state.txType);
+}
+document.getElementById('tx-cancel-edit-btn').addEventListener('click', cancelEditTx);
+
+/* =====================================================
+   RENDER CHARTS & BARS
 ===================================================== */
 function renderSummary(){
   const ingreso = sum(state.transactions.filter(t => t.type==='ingreso'));
@@ -809,19 +911,15 @@ function renderSummary(){
   setValueWithFlash('sum-balance', fmt.format(ingreso - gasto - ahorro));
 }
 function sum(arr){ return arr.reduce((a,t) => a + Number(t.amount), 0); }
-
 function setValueWithFlash(id, text){
   const el = document.getElementById(id);
   if (el.textContent === text) return;
   el.textContent = text;
   el.classList.remove('flash');
-  void el.offsetWidth; // reinicia la animación
+  void el.offsetWidth;
   el.classList.add('flash');
 }
 
-/* =====================================================
-   RENDER: CATEGORY DONUT CHART
-===================================================== */
 function renderCategoryChart(){
   const gastos = state.transactions.filter(t => t.type === 'gasto');
   const byCategory = {};
@@ -835,29 +933,21 @@ function renderCategoryChart(){
   const emptyEl = document.getElementById('chart-cat-empty');
   const canvas = document.getElementById('chart-categories');
   if (labels.length === 0){
-    emptyEl.classList.remove('hidden');
-    canvas.classList.add('hidden');
+    emptyEl.classList.remove('hidden'); canvas.classList.add('hidden');
     if (state.catChart) state.catChart.destroy();
     return;
   }
-  emptyEl.classList.add('hidden');
-  canvas.classList.remove('hidden');
+  emptyEl.classList.add('hidden'); canvas.classList.remove('hidden');
   const data = labels.map(l => byCategory[l].total);
   const colors = labels.map(l => byCategory[l].color);
   if (state.catChart) state.catChart.destroy();
   state.catChart = new Chart(canvas, {
     type: 'doughnut',
     data: { labels, datasets: [{ data, backgroundColor: colors, borderWidth: 0 }] },
-    options: {
-      plugins: { legend: { position: 'bottom', labels: { color: '#a89fc4', font: { size: 11 }, padding: 12 } } },
-      cutout: '68%'
-    }
+    options: { plugins: { legend: { position: 'bottom', labels: { color: '#a89fc4', font: { size: 11 }, padding: 12 } } }, cutout: '68%' }
   });
 }
 
-/* =====================================================
-   RENDER: TREND CHART (last 6 months)
-===================================================== */
 async function renderTrendChart(){
   const months = [];
   const now = new Date(state.selectedMonth + '-01T00:00:00');
@@ -892,17 +982,11 @@ async function renderTrendChart(){
     },
     options: {
       plugins: { legend: { position:'bottom', labels: { color:'#a89fc4', font:{size:11} } } },
-      scales: {
-        x: { ticks: { color:'#a89fc4' }, grid: { display:false } },
-        y: { ticks: { color:'#a89fc4' }, grid: { color:'#2b2440' } }
-      }
+      scales: { x: { ticks: { color:'#a89fc4' }, grid: { display:false } }, y: { ticks: { color:'#a89fc4' }, grid: { color:'#2b2440' } } }
     }
   });
 }
 
-/* =====================================================
-   RENDER: BUDGETS
-===================================================== */
 function renderBudgets(){
   const wrap = document.getElementById('budgets-list');
   const emptyEl = document.getElementById('budgets-empty');
@@ -918,7 +1002,7 @@ function renderBudgets(){
     div.className = 'bar-item';
     div.innerHTML = `
       <div class="bar-top">
-        <span class="name">${cat ? cat.name : 'Categoría'}</span>
+        <span class="name">${cat ? cat.name : 'Categoría'} <button class="del-btn" onclick="deleteBudget('${b.id}')" title="Eliminar Presupuesto">×</button></span>
         <span class="nums">${fmt.format(spent)} / ${fmt.format(b.amount_limit)}</span>
       </div>
       <div class="bar-track"><div class="bar-fill ${over ? 'over':''}" style="width:${pct}%"></div></div>`;
@@ -926,9 +1010,6 @@ function renderBudgets(){
   });
 }
 
-/* =====================================================
-   RENDER: GOALS
-===================================================== */
 function renderGoals(){
   const wrap = document.getElementById('goals-list');
   const emptyEl = document.getElementById('goals-empty');
@@ -941,7 +1022,7 @@ function renderGoals(){
     div.className = 'bar-item';
     div.innerHTML = `
       <div class="bar-top">
-        <span class="name">${g.name}</span>
+        <span class="name">${g.name} <button class="del-btn" onclick="deleteGoal('${g.id}')" title="Eliminar Meta">×</button></span>
         <span class="nums">${fmt.format(g.current_amount)} / ${fmt.format(g.target_amount)}</span>
       </div>
       <div class="bar-track"><div class="bar-fill" style="width:${pct}%; background:#fbbf24;"></div></div>`;
@@ -949,9 +1030,6 @@ function renderGoals(){
   });
 }
 
-/* =====================================================
-   RENDER: RECURRING LIST
-===================================================== */
 function renderRecurring(){
   const wrap = document.getElementById('recurring-list');
   const emptyEl = document.getElementById('recurring-empty');
@@ -964,7 +1042,9 @@ function renderRecurring(){
     div.className = 'rec-row';
     div.innerHTML = `
       <div class="rec-info">
-        <div class="desc">${r.description || cat?.name || 'Movimiento'} — ${fmt.format(r.amount)}</div>
+        <div class="desc">${r.description || cat?.name || 'Movimiento'} — ${fmt.format(r.amount)}
+           <button class="del-btn" onclick="deleteRecurring('${r.id}')" title="Eliminar recurrente">×</button>
+        </div>
         <div class="meta">${r.frequency} · próximo: ${r.next_date} · <span class="tag tag-${r.type}">${r.type}</span></div>
       </div>
       <button class="toggle ${r.active ? 'on':''}" onclick="toggleRecurring('${r.id}', ${!r.active})"></button>`;
@@ -979,18 +1059,8 @@ async function toggleRecurring(id, newActive){
   renderRecurring();
 }
 
-/* =====================================================
-   RENDER: TRANSACTIONS TABLE
-===================================================== */
 function renderTxTable(){
   renderTxItemsInto('tx-list', 'tx-empty', state.transactions, true);
-}
-
-async function deleteTx(id){
-  if (!confirm('¿Eliminar este movimiento?')) return;
-  await sb.from('transactions').delete().eq('id', id);
-  await loadMonthData();
-  await loadStaticData(); // refresca metas si era un ahorro
 }
 
 /* =====================================================
@@ -1007,7 +1077,6 @@ function openRecurringModal(){
   openModal('modal-recurring');
 }
 
-/* --- Type toggles --- */
 function setTxType(type){
   state.txType = type;
   document.querySelectorAll('#tx-type-toggle .type-btn').forEach(b => {
@@ -1051,7 +1120,6 @@ document.querySelectorAll('#rec-type-toggle .type-btn').forEach(b => {
   b.addEventListener('click', () => setRecType(b.dataset.type));
 });
 
-/* --- Subcategoría nueva --- */
 async function promptNewSubcategory(){
   const name = prompt('Nombre de la nueva subcategoría:');
   if (!name || !name.trim()) return;
@@ -1066,7 +1134,7 @@ async function promptNewSubcategory(){
 }
 
 /* =====================================================
-   FORM SUBMITS
+   FORM SUBMITS (Guardar y Editar)
 ===================================================== */
 document.getElementById('tx-form').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -1076,25 +1144,33 @@ document.getElementById('tx-form').addEventListener('submit', async (e) => {
     category_id: state.txType === 'ahorro' ? null : document.getElementById('tx-category').value,
     subcategory_id: document.getElementById('tx-subcategory').value || null,
     savings_goal_id: state.txType === 'ahorro' ? document.getElementById('tx-goal').value : null,
-    amount: Number(document.getElementById('tx-amount').value),
+    amount: getAmountNum('tx-amount'),
     description: document.getElementById('tx-desc').value.trim() || null,
     date: document.getElementById('tx-date').value
   };
   if (state.txType === 'ahorro' && !payload.savings_goal_id){
     alert('Crea primero una meta de ahorro.'); return;
   }
-  const { error } = await sb.from('transactions').insert(payload);
-  if (error){ alert('Error al guardar: ' + error.message); return; }
+  
+  if (state.editTxId) {
+    // Modo Edición
+    const { error } = await sb.from('transactions').update(payload).eq('id', state.editTxId);
+    if (error){ alert('Error al actualizar: ' + error.message); return; }
+    cancelEditTx();
+  } else {
+    // Modo Creación
+    const { error } = await sb.from('transactions').insert(payload);
+    if (error){ alert('Error al guardar: ' + error.message); return; }
+    e.target.reset();
+    document.getElementById('tx-date').value = todayStr();
+    categoryTouchedByUser = false;
+    document.getElementById('tx-suggestion-hint').classList.remove('show');
+    setTxType(state.txType);
+  }
 
-  e.target.reset();
-  document.getElementById('tx-date').value = todayStr();
-  categoryTouchedByUser = false;
-  document.getElementById('tx-suggestion-hint').classList.remove('show');
-  setTxType(state.txType); // vuelve a poner la primera categoría del tipo actual
-
-  await loadStaticData();   // refresca historial para próximas sugerencias + metas
-  await loadMonthData();    // refresca dashboard (por si está en el mismo mes)
-  await loadRecentTx();     // refresca "últimas transacciones"
+  await loadStaticData();
+  await loadMonthData();
+  await loadRecentTx();
 });
 
 document.getElementById('budget-form').addEventListener('submit', async (e) => {
@@ -1105,7 +1181,7 @@ document.getElementById('budget-form').addEventListener('submit', async (e) => {
     user_id: state.user.id,
     category_id: document.getElementById('budget-category').value,
     month: monthDate,
-    amount_limit: Number(document.getElementById('budget-amount').value)
+    amount_limit: getAmountNum('budget-amount')
   };
   const { error } = await sb.from('budgets').upsert(payload, { onConflict: 'user_id,category_id,month' });
   if (error){ alert('Error al guardar: ' + error.message); return; }
@@ -1119,7 +1195,7 @@ document.getElementById('goal-form').addEventListener('submit', async (e) => {
   const payload = {
     user_id: state.user.id,
     name: document.getElementById('goal-name').value.trim(),
-    target_amount: Number(document.getElementById('goal-target').value),
+    target_amount: getAmountNum('goal-target'),
     target_date: document.getElementById('goal-date').value || null
   };
   const { error } = await sb.from('savings_goals').insert(payload);
@@ -1136,7 +1212,7 @@ document.getElementById('recurring-form').addEventListener('submit', async (e) =
     type: state.recType,
     category_id: state.recType === 'ahorro' ? null : document.getElementById('rec-category').value,
     savings_goal_id: state.recType === 'ahorro' ? document.getElementById('rec-goal').value : null,
-    amount: Number(document.getElementById('rec-amount').value),
+    amount: getAmountNum('rec-amount'),
     frequency: document.getElementById('rec-frequency').value,
     next_date: document.getElementById('rec-next').value,
     description: document.getElementById('rec-desc').value.trim() || null,
